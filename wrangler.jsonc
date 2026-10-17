@@ -13,10 +13,11 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "0264258b9bd8425f919e584ac3fd47e9",
+      "id": "9c15b9d47caa4360bcb20640a93e655c",
+      
     },
   ],
   "placement": {
-    "region": "aws:eu-central-1",
+    "region": "aws:ap-south-2",
   },
 }
