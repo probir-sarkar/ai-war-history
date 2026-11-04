@@ -3,6 +3,7 @@ import { orpc } from '#/orpc/client.ts'
 import { useQuery } from '@tanstack/react-query'
 import { formatYear, formatLatitude, formatLongitude } from '#/lib/format.ts'
 import { breadcrumbJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
+import { isoTemporalCoverage } from '#/lib/dates.ts'
 import { absoluteUrl } from '#/lib/site.ts'
 import { ArrowUpRight } from 'lucide-react'
 
@@ -67,16 +68,21 @@ export const Route = createFileRoute('/battles/$battleId')({
             },
           ]),
         ),
+        // CreativeWork, not Event: the archive knows the year only, and Google
+        // requires Event.startDate at full YYYY-MM-DD precision. Emitting a
+        // made-up month and day to satisfy the validator would state a date the
+        // source does not support, so the battle is described as a work with a
+        // reduced-precision `temporalCoverage` instead.
         jsonLdScript({
           '@context': 'https://schema.org',
-          '@type': 'Event',
+          '@type': 'CreativeWork',
           name: `Battle of ${loaderData.name}`,
           url: absoluteUrl(`/battles/${params.battleId}`),
           description,
-          ...(loaderData.year > 0
-            ? { startDate: String(loaderData.year) }
+          ...(isoTemporalCoverage(loaderData.year)
+            ? { temporalCoverage: isoTemporalCoverage(loaderData.year) }
             : {}),
-          location: {
+          spatialCoverage: {
             '@type': 'Place',
             ...(loaderData.country
               ? {
