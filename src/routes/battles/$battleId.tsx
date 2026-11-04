@@ -31,12 +31,12 @@ export const Route = createFileRoute('/battles/$battleId')({
     if (!loaderData) return { meta: [] }
     const description =
       loaderData.summary ??
-      `Battle of ${loaderData.name}, ${loaderData.year}${loaderData.war ? `. Part of the ${loaderData.war.name}.` : ''}${loaderData.winner ? ` Victor: ${loaderData.winner.name}.` : ''}`
+      `Battle of ${loaderData.name}, ${formatYear(loaderData.year)}${loaderData.war ? `. Part of the ${loaderData.war.name}.` : ''}${loaderData.winner ? ` Victor: ${loaderData.winner.name}.` : ''}`
 
     return {
       meta: [
         {
-          title: `Battle of ${loaderData.name} (${loaderData.year}) — War History Archive`,
+          title: `Battle of ${loaderData.name} (${formatYear(loaderData.year)}) — War History Archive`,
         },
         { name: 'description', content: description },
         { property: 'og:title', content: `Battle of ${loaderData.name}` },
