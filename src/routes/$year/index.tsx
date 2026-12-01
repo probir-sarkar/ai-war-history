@@ -3,6 +3,7 @@ import { orpc } from '#/orpc/client.ts'
 import { useQuery } from '@tanstack/react-query'
 import { formatYear, formatLatitude, formatLongitude } from '#/lib/format.ts'
 import { Pagination } from '#/components/pagination.tsx'
+import { PageGrid } from '#/components/other-sites.tsx'
 import { itemListJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
 import { parsePageParam } from '#/lib/pagination.ts'
 import { absoluteUrl } from '#/lib/site.ts'
@@ -133,7 +134,7 @@ function RouteComponent() {
     <div className="min-h-screen">
       {/* Page Header */}
       <header className="border-b border-accent bg-background">
-        <div className="max-w-5xl mx-auto px-6 py-10">
+        <div className="max-w-6xl mx-auto px-6 py-10">
           <div className="flex items-baseline gap-4">
             <h1 className="text-4xl md:text-5xl text-foreground tracking-tight font-serif">
               {formatYear(Number(year))}
@@ -146,26 +147,28 @@ function RouteComponent() {
       </header>
 
       {/* Battles Grid */}
-      <div className="max-w-5xl mx-auto px-6 py-10">
-        {battles.length === 0 ? (
-          <div className="text-center py-20">
-            <p className="text-foreground/70 text-lg">
-              No battles recorded for this year
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-6">
-            {battles.map((battle) => (
-              <BattleCard key={battle.id} battle={battle} />
-            ))}
-          </div>
-        )}
+      <div className="max-w-6xl mx-auto px-6 py-10">
+        <PageGrid>
+          {battles.length === 0 ? (
+            <div className="text-center py-20">
+              <p className="text-foreground/70 text-lg">
+                No battles recorded for this year
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-6">
+              {battles.map((battle) => (
+                <BattleCard key={battle.id} battle={battle} />
+              ))}
+            </div>
+          )}
 
-        <Pagination
-          page={page}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-        />
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
+        </PageGrid>
       </div>
     </div>
   )

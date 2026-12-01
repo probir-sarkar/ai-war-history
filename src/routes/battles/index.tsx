@@ -3,6 +3,7 @@ import { orpc } from '#/orpc/client.ts'
 import { useQuery } from '@tanstack/react-query'
 import { formatYear, formatLatitude, formatLongitude } from '#/lib/format.ts'
 import { Pagination } from '#/components/pagination.tsx'
+import { PageGrid } from '#/components/other-sites.tsx'
 import { itemListJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
 import { parsePageParam } from '#/lib/pagination.ts'
 import { absoluteUrl } from '#/lib/site.ts'
@@ -111,84 +112,86 @@ function BattlesPage() {
       </header>
 
       {/* Results meta */}
-      <div className="flex items-baseline justify-between py-4 font-mono text-[10px] uppercase tracking-[0.2em]">
-        <span>
-          {total} {total === 1 ? 'entry' : 'entries'}
-        </span>
-        <span>
-          {formatYear(minYear)} — {formatYear(maxYear)}
-        </span>
-        <span>
-          Page {currentPage} / {totalPages}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-12 gap-4 py-3 font-mono text-[10px] uppercase tracking-[0.2em] border-b border-border">
-        <div className="col-span-2">Year</div>
-        <div className="col-span-4">Battle</div>
-        <div className="col-span-3 hidden md:block">Location</div>
-        <div className="col-span-3 hidden md:block">War</div>
-      </div>
-
-      {battlesQuery.isLoading ? (
-        <div className="py-16 text-center font-mono text-xs uppercase tracking-[0.2em]">
-          Loading...
+      <PageGrid>
+        <div className="flex items-baseline justify-between py-4 font-mono text-[10px] uppercase tracking-[0.2em]">
+          <span>
+            {total} {total === 1 ? 'entry' : 'entries'}
+          </span>
+          <span>
+            {formatYear(minYear)} — {formatYear(maxYear)}
+          </span>
+          <span>
+            Page {currentPage} / {totalPages}
+          </span>
         </div>
-      ) : items.length === 0 ? (
-        <div className="py-16 text-center font-mono text-xs uppercase tracking-[0.2em]">
-          No entries match.
+
+        <div className="grid grid-cols-12 gap-4 py-3 font-mono text-[10px] uppercase tracking-[0.2em] border-b border-border">
+          <div className="col-span-2">Year</div>
+          <div className="col-span-4">Battle</div>
+          <div className="col-span-3 hidden md:block">Location</div>
+          <div className="col-span-3 hidden md:block">War</div>
         </div>
-      ) : (
-        items.map((b) => (
-          <Link
-            key={b.id}
-            to="/battles/$battleId"
-            params={{ battleId: String(b.id) }}
-            className="grid grid-cols-12 gap-4 py-5 border-b border-border hover:bg-accent/5 transition-colors group"
-          >
-            <div className="col-span-2 font-mono text-xs tabular-nums pt-1">
-              {formatYear(b.year)}
-            </div>
-            <div className="col-span-10 md:col-span-4">
-              <span className="font-serif text-xl leading-snug group-hover:underline underline-offset-4 decoration-1">
-                {b.name}
-              </span>
-              <div className="flex flex-wrap gap-1.5 mt-2">
-                {b.participants.map((p) => (
-                  <span
-                    key={p.id}
-                    className="px-2 py-0.5 bg-background text-xs rounded-sm border border-border"
-                  >
-                    {p.name}
-                  </span>
-                ))}
+
+        {battlesQuery.isLoading ? (
+          <div className="py-16 text-center font-mono text-xs uppercase tracking-[0.2em]">
+            Loading...
+          </div>
+        ) : items.length === 0 ? (
+          <div className="py-16 text-center font-mono text-xs uppercase tracking-[0.2em]">
+            No entries match.
+          </div>
+        ) : (
+          items.map((b) => (
+            <Link
+              key={b.id}
+              to="/battles/$battleId"
+              params={{ battleId: String(b.id) }}
+              className="grid grid-cols-12 gap-4 py-5 border-b border-border hover:bg-accent/5 transition-colors group"
+            >
+              <div className="col-span-2 font-mono text-xs tabular-nums pt-1">
+                {formatYear(b.year)}
               </div>
-            </div>
-            <div className="hidden md:block col-span-3 text-sm pt-1.5">
-              {formatLatitude(b.latitude)}, {formatLongitude(b.longitude)}
-              {b.country && <span className="ml-1">· {b.country.name}</span>}
-            </div>
-            <div className="hidden md:block col-span-3 pt-1.5">
-              {b.war && (
-                <Link
-                  to="/wars/$warId"
-                  params={{ warId: String(b.war.id) }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="text-sm underline underline-offset-4 decoration-1 hover:no-underline"
-                >
-                  {b.war.name}
-                </Link>
-              )}
-            </div>
-          </Link>
-        ))
-      )}
+              <div className="col-span-10 md:col-span-4">
+                <span className="font-serif text-xl leading-snug group-hover:underline underline-offset-4 decoration-1">
+                  {b.name}
+                </span>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {b.participants.map((p) => (
+                    <span
+                      key={p.id}
+                      className="px-2 py-0.5 bg-background text-xs rounded-sm border border-border"
+                    >
+                      {p.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="hidden md:block col-span-3 text-sm pt-1.5">
+                {formatLatitude(b.latitude)}, {formatLongitude(b.longitude)}
+                {b.country && <span className="ml-1">· {b.country.name}</span>}
+              </div>
+              <div className="hidden md:block col-span-3 pt-1.5">
+                {b.war && (
+                  <Link
+                    to="/wars/$warId"
+                    params={{ warId: String(b.war.id) }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="text-sm underline underline-offset-4 decoration-1 hover:no-underline"
+                  >
+                    {b.war.name}
+                  </Link>
+                )}
+              </div>
+            </Link>
+          ))
+        )}
 
-      <Pagination
-        page={currentPage}
-        totalPages={totalPages}
-        onPageChange={handlePageChange}
-      />
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+        />
+      </PageGrid>
     </div>
   )
 }

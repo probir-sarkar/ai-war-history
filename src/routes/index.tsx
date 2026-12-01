@@ -5,6 +5,7 @@ import { Search, X } from 'lucide-react'
 import type { FormEvent } from 'react'
 
 import { Pagination } from '#/components/pagination.tsx'
+import { PageGrid } from '#/components/other-sites.tsx'
 import { itemListJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
 import { parsePageParam } from '#/lib/pagination.ts'
 import { absoluteUrl } from '#/lib/site.ts'
@@ -177,62 +178,64 @@ function Index() {
       </section>
 
       {/* Results meta */}
-      <div className="flex items-baseline justify-between py-4 font-mono text-[10px] uppercase tracking-[0.2em] text-foreground/70">
-        <span>
-          {total} {total === 1 ? 'entry' : 'entries'}
-        </span>
-        <span>
-          Page {currentPage} / {totalPages}
-        </span>
-      </div>
-
-      {/* List */}
-      <section>
-        <div className="grid grid-cols-12 gap-4 py-3 font-mono text-[10px] uppercase tracking-[0.2em] text-foreground/70 border-b border-border">
-          <div className="col-span-1">ID</div>
-          <div className="col-span-8">Name</div>
-          <div className="col-span-2">Battles</div>
-          <div className="col-span-1 hidden md:block" />
+      <PageGrid>
+        <div className="flex items-baseline justify-between py-4 font-mono text-[10px] uppercase tracking-[0.2em] text-foreground/70">
+          <span>
+            {total} {total === 1 ? 'entry' : 'entries'}
+          </span>
+          <span>
+            Page {currentPage} / {totalPages}
+          </span>
         </div>
 
-        {warsQuery.isLoading ? (
-          <div className="py-16 text-center text-foreground/70 font-mono text-xs uppercase tracking-[0.2em]">
-            Loading...
+        {/* List */}
+        <section>
+          <div className="grid grid-cols-12 gap-4 py-3 font-mono text-[10px] uppercase tracking-[0.2em] text-foreground/70 border-b border-border">
+            <div className="col-span-1">ID</div>
+            <div className="col-span-8">Name</div>
+            <div className="col-span-2">Battles</div>
+            <div className="col-span-1 hidden md:block" />
           </div>
-        ) : items.length === 0 ? (
-          <div className="py-16 text-center text-foreground/70 font-mono text-xs uppercase tracking-[0.2em]">
-            No entries match.
-          </div>
-        ) : (
-          items.map((w) => (
-            <Link
-              key={w.id}
-              to="/wars/$warId"
-              params={{ warId: String(w.id) }}
-              className="grid grid-cols-12 gap-4 py-6 border-b border-border hover:bg-accent/10 transition-colors group"
-            >
-              <div className="col-span-1 font-mono text-xs pt-1 tabular-nums">
-                {w.id}
-              </div>
-              <div className="col-span-11 md:col-span-8">
-                <h2 className="font-serif text-2xl leading-tight group-hover:underline underline-offset-4 decoration-1">
-                  {w.name}
-                </h2>
-              </div>
-              <div className="col-span-4 md:col-span-2 text-sm pt-1.5 text-foreground/70">
-                {w.battle_count} {w.battle_count === 1 ? 'battle' : 'battles'}
-              </div>
-              <div className="hidden md:block col-span-1 text-right">→</div>
-            </Link>
-          ))
-        )}
-      </section>
 
-      <Pagination
-        page={currentPage}
-        totalPages={totalPages}
-        onPageChange={handlePageChange}
-      />
+          {warsQuery.isLoading ? (
+            <div className="py-16 text-center text-foreground/70 font-mono text-xs uppercase tracking-[0.2em]">
+              Loading...
+            </div>
+          ) : items.length === 0 ? (
+            <div className="py-16 text-center text-foreground/70 font-mono text-xs uppercase tracking-[0.2em]">
+              No entries match.
+            </div>
+          ) : (
+            items.map((w) => (
+              <Link
+                key={w.id}
+                to="/wars/$warId"
+                params={{ warId: String(w.id) }}
+                className="grid grid-cols-12 gap-4 py-6 border-b border-border hover:bg-accent/10 transition-colors group"
+              >
+                <div className="col-span-1 font-mono text-xs pt-1 tabular-nums">
+                  {w.id}
+                </div>
+                <div className="col-span-11 md:col-span-8">
+                  <h2 className="font-serif text-2xl leading-tight group-hover:underline underline-offset-4 decoration-1">
+                    {w.name}
+                  </h2>
+                </div>
+                <div className="col-span-4 md:col-span-2 text-sm pt-1.5 text-foreground/70">
+                  {w.battle_count} {w.battle_count === 1 ? 'battle' : 'battles'}
+                </div>
+                <div className="hidden md:block col-span-1 text-right">→</div>
+              </Link>
+            ))
+          )}
+        </section>
+
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+        />
+      </PageGrid>
     </div>
   )
 }
