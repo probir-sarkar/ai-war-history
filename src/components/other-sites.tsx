@@ -32,24 +32,24 @@ const OTHER_SITES: OtherSite[] = [
     blurb: 'Which jobs automation exposes, which survive, and which are new.',
   },
   {
-    name: 'Coding Agents',
-    url: 'https://codingagents.probir.dev',
-    domain: 'codingagents.probir.dev',
-    blurb: 'Compare AI coding agents — pricing, models, and what shipped.',
-  },
-  {
-    name: 'India in Reality',
-    url: 'https://inr.probir.dev',
-    domain: 'inr.probir.dev',
-    blurb: "India's headline indices read honestly, every figure cited.",
-  },
-  {
     name: 'Little Thinker',
     url: 'https://little-thinker.browserstay.com',
     domain: 'little-thinker.browserstay.com',
     blurb: 'Philosophy for children: one big question at a time.',
   },
 ]
+
+/** Referral tag so the sibling sites can tell where the click came from. */
+const UTM_SOURCE = 'war-history'
+const UTM_MEDIUM = 'referral'
+
+function trackedUrl(url: string) {
+  const tagged = new URL(url)
+  tagged.searchParams.set('utm_source', UTM_SOURCE)
+  tagged.searchParams.set('utm_medium', UTM_MEDIUM)
+  tagged.searchParams.set('utm_campaign', 'rail')
+  return tagged.toString()
+}
 
 /** Sticky right-hand rail of sibling-project cards; stacks under content on small screens. */
 function OtherSitesRail() {
@@ -65,7 +65,7 @@ function OtherSitesRail() {
         {OTHER_SITES.map((site) => (
           <li key={site.url}>
             <a
-              href={site.url}
+              href={trackedUrl(site.url)}
               className="group block border border-border rounded-sm px-4 py-3.5 hover:border-foreground/50 hover:bg-accent/5 transition-colors"
             >
               <div className="font-serif text-lg leading-tight group-hover:underline underline-offset-4 decoration-1">
