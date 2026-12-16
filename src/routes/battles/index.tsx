@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { orpc } from '#/orpc/client.ts'
+import { listAllBattlesQueryOptions } from '#/api/wars.ts'
 import { useQuery } from '@tanstack/react-query'
 import { formatYear, formatLatitude, formatLongitude } from '#/lib/format.ts'
+import { tidyName } from '#/lib/quality.ts'
 import { Pagination } from '#/components/pagination.tsx'
 import { PageGrid } from '#/components/other-sites.tsx'
 import { itemListJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
@@ -19,9 +20,7 @@ export const Route = createFileRoute('/battles/')({
   loaderDeps: ({ search: { page } }) => ({ page: page ?? 1 }),
   loader: async ({ context, deps }) =>
     context.queryClient.ensureQueryData(
-      orpc.listAllBattles.queryOptions({
-        input: { page: deps.page, pageSize: PAGE_SIZE },
-      }),
+      listAllBattlesQueryOptions({ page: deps.page, pageSize: PAGE_SIZE }),
     ),
   head: ({ loaderData, match }) => ({
     meta: [
@@ -68,9 +67,7 @@ function BattlesPage() {
   const navigate = Route.useNavigate()
 
   const battlesQuery = useQuery(
-    orpc.listAllBattles.queryOptions({
-      input: { page, pageSize: PAGE_SIZE },
-    }),
+    listAllBattlesQueryOptions({ page, pageSize: PAGE_SIZE }),
   )
 
   const {
@@ -106,7 +103,7 @@ function BattlesPage() {
           Index II
         </div>
         <h1 className="font-serif text-5xl md:text-6xl mt-3">Battles</h1>
-        <p className="mt-4 max-w-xl">
+        <p className="mt-4 max-w-xl font-serif text-lg leading-relaxed text-foreground/70">
           {total} engagements catalogued and cross-referenced to their parent
           war.
         </p>
@@ -128,9 +125,9 @@ function BattlesPage() {
 
         <div className="grid grid-cols-12 gap-4 py-3 font-mono text-[10px] uppercase tracking-[0.2em] border-b border-border">
           <div className="col-span-2">Year</div>
-          <div className="col-span-4">Battle</div>
+          <div className="col-span-5">Battle</div>
           <div className="col-span-3 hidden md:block">Location</div>
-          <div className="col-span-3 hidden md:block">War</div>
+          <div className="col-span-2 hidden md:block">War</div>
         </div>
 
         {battlesQuery.isLoading ? (
@@ -152,26 +149,33 @@ function BattlesPage() {
               <div className="col-span-2 font-mono text-xs tabular-nums pt-1">
                 {formatYear(b.year)}
               </div>
-              <div className="col-span-10 md:col-span-4">
+              <div className="col-span-10 md:col-span-5">
                 <span className="font-serif text-xl leading-snug group-hover:underline underline-offset-4 decoration-1">
                   {b.name}
                 </span>
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {b.participants.map((p) => (
+                {/* First three participants inline; the rest collapse to a
+                    count so rows stay one line tall. */}
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                  {b.participants.slice(0, 3).map((p) => (
                     <span
                       key={p.id}
                       className="px-2 py-0.5 bg-background text-xs rounded-sm border border-border"
                     >
-                      {p.name}
+                      {tidyName(p.name)}
                     </span>
                   ))}
+                  {b.participants.length > 3 && (
+                    <span className="font-mono text-[10px] tabular-nums text-foreground/50">
+                      +{b.participants.length - 3}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="hidden md:block col-span-3 text-sm pt-1.5">
                 {formatLatitude(b.latitude)}, {formatLongitude(b.longitude)}
                 {b.country && <span className="ml-1">· {b.country.name}</span>}
               </div>
-              <div className="hidden md:block col-span-3 pt-1.5">
+              <div className="hidden md:block col-span-2 pt-1.5">
                 {b.war && (
                   <Link
                     to="/wars/$warId"

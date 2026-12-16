@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-/* Shared oRPC contracts: input params and response shapes. Every
-   procedure's .input()/.output() is assembled from these blocks. */
+/* Shared API contracts: input params and response shapes. Server-function
+   validators and return annotations are assembled from these blocks. */
 
 /** Route params arrive as strings; ids are numeric in the database. */
 export const idParam = z.string().regex(/^\d+$/, 'Must be a numeric id')
@@ -23,6 +23,12 @@ export const participantSchema = z.object({
 export const warSchema = z.object({
   id: z.number(),
   name: z.string(),
+})
+
+/** A war plus its battle count — the home page's list row. */
+export const warWithBattleCountSchema = z.object({
+  ...warSchema.shape,
+  battle_count: z.number(),
 })
 
 /** Battle columns exactly as the API exposes them. */
@@ -94,12 +100,34 @@ export const warOverviewSchema = z.object({
   summary: z.string().nullable(),
   stats: z.object({
     battleCount: z.number(),
+    /** True min/max battle years — the bounds year guards compare against. */
     minYear: z.number().nullable(),
     maxYear: z.number().nullable(),
+    /** 5th–95th-percentile battle years — the span pages display, immune
+        to a few wildly misfiled rows. */
+    eraSpan: yearSpanSchema,
     combatants: z.array(z.string()),
     theatres: z.array(z.string()),
   }),
 })
+
+/** One year's battle count — war timelines and the years index. */
+export const yearCountSchema = z.object({
+  year: z.number(),
+  count: z.number(),
+})
+
+export type YearCount = z.infer<typeof yearCountSchema>
+
+/** A century's battle total plus its busiest years — the years index. */
+export const centurySummarySchema = z.object({
+  /** First year of the century, `floor(year / 100) * 100` (negative for BC). */
+  century: z.number(),
+  total: z.number(),
+  topYears: z.array(yearCountSchema),
+})
+
+export type CenturySummary = z.infer<typeof centurySummarySchema>
 
 /** Wraps a list schema with the pagination metadata every list returns. */
 export const paginated = <T extends z.ZodType>(item: T) =>
@@ -109,3 +137,13 @@ export const paginated = <T extends z.ZodType>(item: T) =>
     totalPages: z.number(),
     currentPage: z.number(),
   })
+
+/* Payload types inferred from the schemas above — server functions annotate
+   their returns with these so the contracts stay the single source of truth. */
+export type BattleWithWar = z.infer<typeof battleWithWarSchema>
+export type BattleDetail = z.infer<typeof battleDetailSchema>
+export type WarOverview = z.infer<typeof warOverviewSchema>
+export type WarWithBattleCount = z.infer<typeof warWithBattleCountSchema>
+export type Paginated<T extends z.ZodType> = z.infer<
+  ReturnType<typeof paginated<T>>
+>

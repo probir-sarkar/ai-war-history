@@ -57,6 +57,18 @@ export function usableSummary(
   return summary && !isMetaSummary(summary) ? summary : null
 }
 
+/**
+ * Entity names as visitors see them. The source data wrapped a few long
+ * names across lines, leaving artifacts like "Ad- miralty Islands" — a
+ * letter-hyphen-space inside a name is that artifact rather than real
+ * orthography, so the halves are rejoined ("Saxe-Coburg" stays intact).
+ * Names truncated by the cleaning pipeline ("Ka-") have no recoverable
+ * full form and pass through as they are.
+ */
+export function tidyName(name: string): string {
+  return name.replace(/(\p{L})- (?=\p{L})/gu, '$1')
+}
+
 export interface YearSpan {
   minYear: number | null
   maxYear: number | null

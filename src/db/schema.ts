@@ -1,6 +1,6 @@
 import { index, pgEnum, pgTable, primaryKey, unique } from 'drizzle-orm/pg-core'
 
-import type { BattleCasualties } from '../orpc/schema'
+import type { BattleCasualties } from '../api/schema'
 
 export const theatresEnum = pgEnum('theatres', ['Air', 'Land', 'Sea'])
 export const battles = pgTable(

@@ -1,8 +1,13 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router'
-import { orpc } from '#/orpc/client.ts'
+import { getBattle, listAllBattlesQueryOptions } from '#/api/wars.ts'
 import { useQuery } from '@tanstack/react-query'
 import { formatYear, formatLatitude, formatLongitude } from '#/lib/format.ts'
-import { battleDisplayYear, scaleLabel, usableSummary } from '#/lib/quality.ts'
+import {
+  battleDisplayYear,
+  scaleLabel,
+  tidyName,
+  usableSummary,
+} from '#/lib/quality.ts'
 import { warSegment } from '#/lib/slug.ts'
 import { breadcrumbJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
 import { isoTemporalCoverage } from '#/lib/dates.ts'
@@ -17,7 +22,7 @@ const fmt = (n: number | null) => (n == null ? '—' : n.toLocaleString('en-US')
 export const Route = createFileRoute('/battles/$battleId')({
   loader: async ({ context, params }) => {
     if (!/^\d+$/.test(params.battleId)) throw notFound()
-    const result = await orpc.getBattle.call({ battleId: params.battleId })
+    const result = await getBattle({ data: { battleId: params.battleId } })
     if (!result) throw notFound()
     // Sanitize before hydration so meta-model output never ships in the
     // dehydrated query payload.
@@ -26,8 +31,10 @@ export const Route = createFileRoute('/battles/$battleId')({
     // Prefetch same-war battles so the related section renders with the page.
     if (result.war) {
       await context.queryClient.ensureQueryData(
-        orpc.listAllBattles.queryOptions({
-          input: { warId: result.war.id, page: 1, pageSize: 24 },
+        listAllBattlesQueryOptions({
+          warId: result.war.id,
+          page: 1,
+          pageSize: 24,
         }),
       )
     }
@@ -142,8 +149,10 @@ function BattleDetail() {
   const scale = scaleLabel(battle.scale)
 
   const relatedQuery = useQuery({
-    ...orpc.listAllBattles.queryOptions({
-      input: { warId: battle.war?.id ?? 0, page: 1, pageSize: 24 },
+    ...listAllBattlesQueryOptions({
+      warId: battle.war?.id ?? 0,
+      page: 1,
+      pageSize: 24,
     }),
     // Warless battles have no related section; skip the fetch entirely.
     enabled: battle.war !== null,
@@ -154,6 +163,8 @@ function BattleDetail() {
     .slice(0, RELATED_COUNT)
 
   const mapUrl = `https://www.openstreetmap.org/?mlat=${battle.latitude}&mlon=${battle.longitude}#map=9/${battle.latitude}/${battle.longitude}`
+  // Embeddable slippy map centred on the battle; ~0.6°/0.4° of context.
+  const mapEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${battle.longitude - 0.6}%2C${battle.latitude - 0.4}%2C${battle.longitude + 0.6}%2C${battle.latitude + 0.4}&layer=mapnik&marker=${battle.latitude}%2C${battle.longitude}`
 
   return (
     <article className="mx-auto max-w-6xl px-6 py-12">
@@ -312,16 +323,24 @@ function BattleDetail() {
           </section>
         )}
 
-        {/* Coordinates */}
+        {/* Coordinates — embedded map, with the plain link as fallback */}
         <section className="py-8 border-b border-border">
           <div className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground mb-3">
             Coordinates
+          </div>
+          <div className="mt-3 border border-border rounded-sm overflow-hidden">
+            <iframe
+              src={mapEmbedUrl}
+              title={`Map centred on the Battle of ${battle.name}`}
+              loading="lazy"
+              className="block w-full aspect-[16/7] bg-muted"
+            />
           </div>
           <a
             href={mapUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 font-serif text-lg underline decoration-1 underline-offset-4 hover:decoration-foreground"
+            className="mt-3 inline-flex items-center gap-1.5 font-serif text-lg underline decoration-1 underline-offset-4 hover:decoration-foreground"
             aria-label={`View Battle of ${battle.name} on OpenStreetMap`}
           >
             {formatLatitude(battle.latitude, 4)},{' '}
@@ -342,7 +361,7 @@ function BattleDetail() {
                   key={p.id}
                   className="px-3 py-1 bg-background text-foreground text-sm rounded-sm border border-border"
                 >
-                  {p.name}
+                  {tidyName(p.name)}
                 </span>
               ))}
             </div>

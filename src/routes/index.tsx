@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { orpc } from '#/orpc/client.ts'
+import { homePageQueryOptions } from '#/api/wars.ts'
 import { useQuery } from '@tanstack/react-query'
 import { Search, X } from 'lucide-react'
 import type { FormEvent } from 'react'
@@ -27,9 +27,7 @@ export const Route = createFileRoute('/')({
   loaderDeps: ({ search: { page, q } }) => ({ page: page ?? 1, q }),
   loader: async ({ context, deps }) =>
     context.queryClient.ensureQueryData(
-      orpc.homePage.queryOptions({
-        input: { page: deps.page, warName: deps.q },
-      }),
+      homePageQueryOptions({ page: deps.page, warName: deps.q }),
     ),
   head: ({ loaderData, match }) => ({
     meta: [
@@ -71,11 +69,7 @@ function Index() {
   const page = pageParam ?? 1
   const navigate = Route.useNavigate()
 
-  const warsQuery = useQuery(
-    orpc.homePage.queryOptions({
-      input: { page, warName: q },
-    }),
-  )
+  const warsQuery = useQuery(homePageQueryOptions({ page, warName: q }))
 
   const {
     items = [],
@@ -129,7 +123,7 @@ function Index() {
           <br />
           <em className="font-normal">from antiquity to now.</em>
         </h1>
-        <p className="mt-6 max-w-2xl text-foreground/70">
+        <p className="mt-6 max-w-2xl font-serif text-lg leading-relaxed text-foreground/70">
           Browse documented wars — by name, year, combatant, and outcome. Each
           entry links to its battles.
         </p>

@@ -1,12 +1,13 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router'
-import { orpc } from '#/orpc/client.ts'
+import { listAllBattlesQueryOptions } from '#/api/wars.ts'
+import type { BattleWithWar } from '#/api/schema.ts'
 import { useQuery } from '@tanstack/react-query'
 import { formatYear, formatLatitude, formatLongitude } from '#/lib/format.ts'
 import { Pagination } from '#/components/pagination.tsx'
 import { PageGrid } from '#/components/other-sites.tsx'
 import { itemListJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
 import { parsePageParam } from '#/lib/pagination.ts'
-import { scaleLabel } from '#/lib/quality.ts'
+import { scaleLabel, tidyName } from '#/lib/quality.ts'
 import { warSegment } from '#/lib/slug.ts'
 import { absoluteUrl } from '#/lib/site.ts'
 import type { PageSearch } from '#/lib/pagination.ts'
@@ -42,12 +43,10 @@ export const Route = createFileRoute('/$year/')({
     const year = parseYear(params.year)
     if (year === null) throw notFound()
     return context.queryClient.ensureQueryData(
-      orpc.listAllBattles.queryOptions({
-        input: {
-          year,
-          page: deps.page,
-          pageSize: PAGE_SIZE,
-        },
+      listAllBattlesQueryOptions({
+        year,
+        page: deps.page,
+        pageSize: PAGE_SIZE,
       }),
     )
   },
@@ -108,12 +107,10 @@ function RouteComponent() {
   const navigate = Route.useNavigate()
 
   const battlesQuery = useQuery(
-    orpc.listAllBattles.queryOptions({
-      input: {
-        year: Number(year),
-        page,
-        pageSize: PAGE_SIZE,
-      },
+    listAllBattlesQueryOptions({
+      year: Number(year),
+      page,
+      pageSize: PAGE_SIZE,
     }),
   )
 
@@ -153,7 +150,7 @@ function RouteComponent() {
         <PageGrid>
           {battles.length === 0 ? (
             <div className="text-center py-20">
-              <p className="text-foreground/70 text-lg">
+              <p className="font-serif text-lg text-foreground/70">
                 No battles recorded for this year
               </p>
             </div>
@@ -176,12 +173,7 @@ function RouteComponent() {
   )
 }
 
-type BattlesQueryOptions = ReturnType<typeof orpc.listAllBattles.queryOptions>
-type BattlesData = Awaited<
-  ReturnType<NonNullable<BattlesQueryOptions['queryFn']>>
->
-
-function BattleCard({ battle }: { battle: BattlesData['items'][number] }) {
+function BattleCard({ battle }: { battle: BattleWithWar }) {
   const theatreIcon = (name: string) => {
     const lower = name.toLowerCase()
     if (lower.includes('land') || lower.includes('ground'))
@@ -289,7 +281,7 @@ function BattleCard({ battle }: { battle: BattlesData['items'][number] }) {
                 key={p.id}
                 className="px-2 py-0.5 bg-muted text-foreground/80 text-xs rounded-md border border-border"
               >
-                {p.name}
+                {tidyName(p.name)}
               </span>
             ))}
           </div>

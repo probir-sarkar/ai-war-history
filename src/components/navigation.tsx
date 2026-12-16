@@ -38,6 +38,16 @@ export function Navigation() {
             >
               Battles
             </Link>
+            <Link
+              to="/years"
+              className={navLinkClass}
+              activeProps={{
+                className:
+                  'text-foreground underline underline-offset-8 decoration-1',
+              }}
+            >
+              Years
+            </Link>
           </div>
         </div>
       </div>

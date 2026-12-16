@@ -11,7 +11,7 @@ import {
   participants,
   battlesToParticipants,
 } from '../src/db/schema.ts'
-import { casualtiesSchema } from '../src/orpc/schema.ts'
+import { casualtiesSchema } from '../src/api/schema.ts'
 
 const winnerCountries = alias(countries, 'winner_countries')
 const loserCountries = alias(countries, 'loser_countries')

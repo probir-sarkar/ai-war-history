@@ -2,10 +2,10 @@
 
 Guidance for anyone (human or agent) changing code in this repo.
 
-## Query style (Drizzle + oRPC)
+## Query style (Drizzle + server functions)
 
-The style below is what `src/orpc/router/wars.ts` follows. Keep new
-endpoints consistent with it.
+The style below is what `src/api/wars.ts` follows. Keep new server
+functions consistent with it.
 
 ### Relational reads → Drizzle RQB
 
@@ -43,7 +43,7 @@ carry the total in the same statement with a window function:
 sql<number>`count(*) over ()`.mapWith(Number) // filtered total, no 2nd query
 ```
 
-`src/orpc/router/wars.ts` → `homePage` is the reference implementation.
+`src/api/wars.ts` → `homePage` is the reference implementation.
 
 ### Pagination rules
 
@@ -59,31 +59,37 @@ sql<number>`count(*) over ()`.mapWith(Number) // filtered total, no 2nd query
   `validateSearch` + `loaderDeps` + `parsePageParam` from
   `src/lib/pagination.ts`; defaults stay out of the URL.
 
-### Procedure shape (oRPC)
+### Server functions (TanStack Start)
 
-One self-contained handler per procedure — query construction, clamping,
-fallbacks all live inside the `.handler()` body, readable top-to-bottom.
-Chain order: `.input()` → `.output()` → `.handler()`.
+One self-contained handler per server function — query construction,
+clamping, fallbacks all live inside the `.handler()` body, readable
+top-to-bottom. Chain order: `.validator()` → `.handler()`.
 
 ```ts
-export const getBattle = os
-  .input(z.object({ battleId: idParam }))
-  .output(battleWithWarSchema.nullable().optional())
-  .handler(async ({ input }) => {
+export const getBattle = createServerFn({ method: 'GET' })
+  .validator(z.object({ battleId: idParam }))
+  .handler(async ({ data }): Promise<BattleDetail | null> => {
     /* full logic here */
   })
 ```
 
-- Contracts come from `src/orpc/schema.ts` (`idParam`, `pageInput`,
+- Contracts come from `src/api/schema.ts` (`idParam`, `pageInput`,
   `paginated(itemSchema)`, …). Add new shapes there; handlers reference
   them inline.
 - Inputs coerce and clamp at the boundary: `z.coerce.number().int()`,
   `idParam` regex for string ids; loaders `throw notFound()` on invalid
   params before hitting the DB.
 - Types derive from zod (`z.infer`) — no hand-written interfaces
-  mirroring SQL rows or API shapes.
-- RQB/core query results must satisfy their `.output()` schema with zero
-  casts; if a cast feels necessary, the query or the schema is wrong.
+  mirroring SQL rows or API shapes. Handler returns are annotated with
+  the inferred payload types (`BattleDetail`, `Paginated<…>`) so results
+  must satisfy the schema with zero casts; if a cast feels necessary,
+  the query or the schema is wrong.
+- Callers invoke server functions directly:
+  `await getBattle({ data: { battleId } })`.
+- Query-cached list reads get a co-located `queryOptions` helper
+  (`homePageQueryOptions`, `listAllBattlesQueryOptions`) so the loader's
+  `ensureQueryData` and the component's `useQuery` share one cache
+  entry per input.
 
 ### Database access
 

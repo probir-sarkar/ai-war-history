@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router'
 
 import { Navigation } from '../components/navigation'
+import { Footer } from '../components/footer'
 import { jsonLdScript, websiteJsonLd } from '../lib/jsonld'
 import { absoluteUrl } from '../lib/site'
 
@@ -120,6 +121,7 @@ function RootDocument() {
         <main id="main-content">
           <Outlet />
         </main>
+        <Footer />
         <Scripts />
       </body>
     </html>

@@ -1,3 +1,5 @@
+@import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource-variable/fraunces/opsz-italic.css';
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
@@ -14,8 +16,8 @@ body,
 @theme inline {
   --font-heading: var(--font-mono);
   --font-serif:
-    'Iowan Old Style', 'Apple Garamond', Baskerville, 'Times New Roman',
-    'Droid Serif', Times, 'Source Serif Pro', serif;
+    'Fraunces Variable', 'Iowan Old Style', Baskerville, 'Times New Roman',
+    'Droid Serif', Times, serif;
   --font-mono:
     'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', 'Droid Sans Mono',
     'Source Code Pro', monospace;

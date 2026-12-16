@@ -5,11 +5,16 @@ import {
   notFound,
   redirect,
 } from '@tanstack/react-router'
-import { orpc } from '#/orpc/client.ts'
+import {
+  getWar,
+  getWarTimelineQueryOptions,
+  listAllBattlesQueryOptions,
+} from '#/api/wars.ts'
 import { useQuery } from '@tanstack/react-query'
 import { formatYear, formatLatitude, formatLongitude } from '#/lib/format.ts'
-import { battleDisplayYear, usableSummary } from '#/lib/quality.ts'
+import { battleDisplayYear, tidyName, usableSummary } from '#/lib/quality.ts'
 import { warIdFromSegment, warSegment } from '#/lib/slug.ts'
+import { WarTimeline } from '#/components/war-timeline.tsx'
 import {
   Collapsible,
   CollapsibleContent,
@@ -21,9 +26,27 @@ import { breadcrumbJsonLd, jsonLdScript, WEBSITE_ID } from '#/lib/jsonld.ts'
 import { parsePageParam } from '#/lib/pagination.ts'
 import { absoluteUrl } from '#/lib/site.ts'
 import type { PageSearch } from '#/lib/pagination.ts'
+import type { WarOverview } from '#/api/schema.ts'
 import { MapPin, Calendar, Users, Skull, Crown, Shield } from 'lucide-react'
 
 const PAGE_SIZE = 24
+
+/** Percentile-trimmed span for display, falling back to the raw bounds. */
+function eraSpanText(
+  stats: WarOverview['stats'],
+  separator = '–',
+): string | null {
+  const { eraSpan } = stats
+  const bounds =
+    eraSpan.minYear !== null && eraSpan.maxYear !== null
+      ? [eraSpan.minYear, eraSpan.maxYear]
+      : stats.minYear !== null && stats.maxYear !== null
+        ? [stats.minYear, stats.maxYear]
+        : null
+  return bounds
+    ? `${formatYear(bounds[0])}${separator}${formatYear(bounds[1])}`
+    : null
+}
 
 export const Route = createFileRoute('/wars/$warId')({
   validateSearch: (search: Record<string, unknown>): PageSearch => ({
@@ -33,7 +56,7 @@ export const Route = createFileRoute('/wars/$warId')({
   loader: async ({ context, params, deps }) => {
     const id = warIdFromSegment(params.warId)
     if (id === null) throw notFound()
-    const war = await orpc.getWar.call({ warId: String(id) })
+    const war = await getWar({ data: { warId: String(id) } })
     if (!war) throw notFound()
     // Sanitize before hydration: meta-model output must not ship in the
     // dehydrated payload either.
@@ -52,25 +75,25 @@ export const Route = createFileRoute('/wars/$warId')({
       })
     }
 
-    await context.queryClient.ensureQueryData(
-      orpc.listAllBattles.queryOptions({
-        input: {
+    await Promise.all([
+      context.queryClient.ensureQueryData(
+        listAllBattlesQueryOptions({
           warId: id,
           page: deps.page,
           pageSize: PAGE_SIZE,
-        },
-      }),
-    )
+        }),
+      ),
+      context.queryClient.ensureQueryData(
+        getWarTimelineQueryOptions({ warId: String(id) }),
+      ),
+    ])
     return cleanWar
   },
   head: ({ loaderData, match }) => {
     if (!loaderData) return { meta: [] }
     const { stats } = loaderData
     const warPath = `/wars/${warSegment(loaderData.id, loaderData.name)}`
-    const span =
-      stats.minYear !== null && stats.maxYear !== null
-        ? `${formatYear(stats.minYear)}–${formatYear(stats.maxYear)}`
-        : 'unknown dates'
+    const span = eraSpanText(stats) ?? 'unknown dates'
     const summary = usableSummary(loaderData.summary)
 
     return {
@@ -138,16 +161,18 @@ export const Route = createFileRoute('/wars/$warId')({
 
 function WarDetail() {
   const war = Route.useLoaderData()
-  const { warId } = Route.useParams()
   const { page: pageParam } = Route.useSearch()
   const page = pageParam ?? 1
   const navigate = Route.useNavigate()
   const { stats } = war
 
+  // Keyed off the war's real id — the URL param is a slug, so Number(warId)
+  // would be NaN and the client query would miss the SSR cache entry.
   const battlesQuery = useQuery(
-    orpc.listAllBattles.queryOptions({
-      input: { warId: Number(warId), page, pageSize: PAGE_SIZE },
-    }),
+    listAllBattlesQueryOptions({ warId: war.id, page, pageSize: PAGE_SIZE }),
+  )
+  const timelineQuery = useQuery(
+    getWarTimelineQueryOptions({ warId: String(war.id) }),
   )
 
   const battles = battlesQuery.data?.items ?? []
@@ -164,10 +189,7 @@ function WarDetail() {
     })
   }
 
-  const span =
-    stats.minYear !== null && stats.maxYear !== null
-      ? `${formatYear(stats.minYear)} — ${formatYear(stats.maxYear)}`
-      : 'Unknown dates'
+  const span = eraSpanText(stats, ' — ') ?? 'Unknown dates'
 
   return (
     <article className="mx-auto max-w-6xl px-6 py-12">
@@ -203,13 +225,16 @@ function WarDetail() {
           <Stat
             label="Timespan"
             value={
-              stats.minYear !== null && stats.maxYear !== null
-                ? `${stats.maxYear - stats.minYear} yrs`
+              stats.eraSpan.minYear !== null && stats.eraSpan.maxYear !== null
+                ? `${stats.eraSpan.maxYear - stats.eraSpan.minYear} yrs`
                 : 'Unknown'
             }
           />
           <Stat label="Combatants" value={stats.combatants.length} />
         </section>
+
+        {/* Battles-per-year strip */}
+        <WarTimeline data={timelineQuery.data ?? []} />
 
         {/* Combatants */}
         {stats.combatants.length > 0 &&
@@ -230,7 +255,7 @@ function WarDetail() {
                       key={name}
                       className="px-3 py-1 bg-accent/20 text-foreground text-sm rounded-sm border border-border"
                     >
-                      {name}
+                      {tidyName(name)}
                     </span>
                   ))}
                 </div>
@@ -246,7 +271,7 @@ function WarDetail() {
                             key={name}
                             className="px-3 py-1 bg-accent/20 text-foreground text-sm rounded-sm border border-border"
                           >
-                            {name}
+                            {tidyName(name)}
                           </span>
                         ))}
                       </div>
@@ -411,7 +436,7 @@ function WarDetail() {
                               key={p.id}
                               className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-accent/10 text-foreground/70 text-sm rounded-sm border border-accent/30"
                             >
-                              {p.name}
+                              {tidyName(p.name)}
                             </span>
                           ))}
                         </div>
