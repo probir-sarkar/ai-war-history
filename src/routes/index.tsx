@@ -8,6 +8,7 @@ import { Pagination } from '#/components/pagination.tsx'
 import { PageGrid } from '#/components/other-sites.tsx'
 import { itemListJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
 import { parsePageParam } from '#/lib/pagination.ts'
+import { warSegment } from '#/lib/slug.ts'
 import { absoluteUrl } from '#/lib/site.ts'
 import type { PageSearch } from '#/lib/pagination.ts'
 
@@ -55,7 +56,7 @@ export const Route = createFileRoute('/')({
             itemListJsonLd(
               loaderData.items.map((w) => ({
                 name: w.name,
-                url: absoluteUrl(`/wars/${w.id}`),
+                url: absoluteUrl(`/wars/${warSegment(w.id, w.name)}`),
               })),
             ),
           ),
@@ -210,7 +211,7 @@ function Index() {
               <Link
                 key={w.id}
                 to="/wars/$warId"
-                params={{ warId: String(w.id) }}
+                params={{ warId: warSegment(w.id, w.name) }}
                 className="grid grid-cols-12 gap-4 py-6 border-b border-border hover:bg-accent/10 transition-colors group"
               >
                 <div className="col-span-1 font-mono text-xs pt-1 tabular-nums">

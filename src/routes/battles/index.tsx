@@ -6,6 +6,7 @@ import { Pagination } from '#/components/pagination.tsx'
 import { PageGrid } from '#/components/other-sites.tsx'
 import { itemListJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
 import { parsePageParam } from '#/lib/pagination.ts'
+import { warSegment } from '#/lib/slug.ts'
 import { absoluteUrl } from '#/lib/site.ts'
 import type { PageSearch } from '#/lib/pagination.ts'
 
@@ -174,7 +175,7 @@ function BattlesPage() {
                 {b.war && (
                   <Link
                     to="/wars/$warId"
-                    params={{ warId: String(b.war.id) }}
+                    params={{ warId: warSegment(b.war.id, b.war.name) }}
                     onClick={(e) => e.stopPropagation()}
                     className="text-sm underline underline-offset-4 decoration-1 hover:no-underline"
                   >

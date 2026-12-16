@@ -90,7 +90,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       </div>
       <h1 className="font-serif text-4xl mt-3">Something went wrong</h1>
       <p className="mt-4 text-sm text-foreground/70 font-mono">
-        {error.message}
+        {error instanceof Error ? error.message : String(error)}
       </p>
       <button
         type="button"

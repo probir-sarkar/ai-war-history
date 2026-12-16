@@ -6,6 +6,8 @@ import { Pagination } from '#/components/pagination.tsx'
 import { PageGrid } from '#/components/other-sites.tsx'
 import { itemListJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
 import { parsePageParam } from '#/lib/pagination.ts'
+import { scaleLabel } from '#/lib/quality.ts'
+import { warSegment } from '#/lib/slug.ts'
 import { absoluteUrl } from '#/lib/site.ts'
 import type { PageSearch } from '#/lib/pagination.ts'
 import {
@@ -211,7 +213,7 @@ function BattleCard({ battle }: { battle: BattlesData['items'][number] }) {
             {battle.war && (
               <Link
                 to="/wars/$warId"
-                params={{ warId: String(battle.war.id) }}
+                params={{ warId: warSegment(battle.war.id, battle.war.name) }}
                 className="text-foreground/60 text-sm hover:text-accent transition-colors"
               >
                 {battle.war.name}
@@ -263,9 +265,11 @@ function BattleCard({ battle }: { battle: BattlesData['items'][number] }) {
             </div>
           )}
 
-          {/* Scale */}
+          {/* Scale in words — the numeric rubric is for the database */}
           {battle.scale && (
-            <span className="text-foreground/60">{battle.scale}</span>
+            <span className="text-foreground/60">
+              {scaleLabel(battle.scale)}
+            </span>
           )}
 
           {/* Massacre */}

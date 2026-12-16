@@ -94,8 +94,9 @@ export const getWar = os
 export const getBattle = os
   .input(z.object({ battleId: idParam }))
   .output(battleDetailSchema.nullable().optional())
-  .handler(async ({ input }) =>
-    getDb().query.battles.findFirst({
+  .handler(async ({ input }) => {
+    const db = getDb()
+    const battle = await db.query.battles.findFirst({
       where: { id: Number(input.battleId) },
       with: {
         country: true,
@@ -104,8 +105,25 @@ export const getBattle = os
         participants: true,
         war: true,
       },
-    }),
-  )
+    })
+    if (!battle) return null
+
+    // The parent war's min/max battle years ride along so pages can hide or
+    // correct battle years that contradict it (no extra round trip cost —
+    // a single aggregate on the war_id index).
+    const spanRows = await db
+      .select({
+        minYear: sql<number | null>`min(${battles.year})`,
+        maxYear: sql<number | null>`max(${battles.year})`,
+      })
+      .from(battles)
+      .where(eq(battles.warId, battle.warId))
+
+    return {
+      ...battle,
+      warSpan: spanRows.at(0) ?? { minYear: null, maxYear: null },
+    }
+  })
 
 export const listAllBattles = os
   .input(
@@ -187,7 +205,8 @@ export const homePage = os
         .leftJoin(battles, eq(battles.warId, wars.id))
         .where(warName ? ilike(wars.name, `%${warName}%`) : undefined)
         .groupBy(wars.id, wars.name)
-        .orderBy(wars.id)
+        // Best-documented wars first; the id tiebreak keeps pages stable.
+        .orderBy(sql`battle_count desc`, wars.id)
         .limit(WARS_PER_PAGE)
         .offset((p - 1) * WARS_PER_PAGE)
 

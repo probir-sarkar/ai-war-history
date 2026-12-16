@@ -26,7 +26,7 @@ All pages are server-rendered HTML with schema.org JSON-LD structured data (WebS
 
 ## Data model
 
-- War page: ${SITE_URL}/wars/{id} — name, battle count, timespan, combatants, theatres, and its battles
+- War page: ${SITE_URL}/wars/{id}-{name-slug} — name, battle count, timespan, combatants, theatres, and its battles (bare /wars/{id} URLs permanently redirect to the slug form)
 - Battle page: ${SITE_URL}/battles/{id} — name, year, coordinates, country, theatres, massacre flag, scale, participants, victor, defeated side, parent war
 - Year page: ${SITE_URL}/{year} — every battle fought that year
 

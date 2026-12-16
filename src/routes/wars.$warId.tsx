@@ -1,8 +1,15 @@
 import * as React from 'react'
-import { createFileRoute, Link, notFound } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  Link,
+  notFound,
+  redirect,
+} from '@tanstack/react-router'
 import { orpc } from '#/orpc/client.ts'
 import { useQuery } from '@tanstack/react-query'
 import { formatYear, formatLatitude, formatLongitude } from '#/lib/format.ts'
+import { battleDisplayYear, usableSummary } from '#/lib/quality.ts'
+import { warIdFromSegment, warSegment } from '#/lib/slug.ts'
 import {
   Collapsible,
   CollapsibleContent,
@@ -24,13 +31,28 @@ export const Route = createFileRoute('/wars/$warId')({
   }),
   loaderDeps: ({ search: { page } }) => ({ page: page ?? 1 }),
   loader: async ({ context, params, deps }) => {
-    if (!/^\d+$/.test(params.warId)) throw notFound()
-    const war = await orpc.getWar.call({ warId: params.warId })
+    const id = warIdFromSegment(params.warId)
+    if (id === null) throw notFound()
+    const war = await orpc.getWar.call({ warId: String(id) })
     if (!war) throw notFound()
+
+    // Canonical war URLs are `/wars/{id}-{slug}`: bare ids and stale slugs
+    // 301 to it so search engines keep exactly one war URL per war.
+    const canonical = warSegment(war.id, war.name)
+    if (params.warId !== canonical) {
+      throw redirect({
+        to: '/wars/$warId',
+        params: { warId: canonical },
+        search: (prev) => prev,
+        statusCode: 301,
+        throw: true,
+      })
+    }
+
     await context.queryClient.ensureQueryData(
       orpc.listAllBattles.queryOptions({
         input: {
-          warId: Number(params.warId),
+          warId: id,
           page: deps.page,
           pageSize: PAGE_SIZE,
         },
@@ -38,13 +60,15 @@ export const Route = createFileRoute('/wars/$warId')({
     )
     return war
   },
-  head: ({ loaderData, params, match }) => {
+  head: ({ loaderData, match }) => {
     if (!loaderData) return { meta: [] }
     const { stats } = loaderData
+    const warPath = `/wars/${warSegment(loaderData.id, loaderData.name)}`
     const span =
       stats.minYear !== null && stats.maxYear !== null
         ? `${formatYear(stats.minYear)}–${formatYear(stats.maxYear)}`
         : 'unknown dates'
+    const summary = usableSummary(loaderData.summary)
 
     return {
       meta: [
@@ -54,7 +78,7 @@ export const Route = createFileRoute('/wars/$warId')({
         {
           name: 'description',
           content:
-            loaderData.summary ??
+            summary ??
             `History of ${loaderData.name}: ${stats.battleCount} battles from ${span}, with combatants, theatres, locations, and outcomes.`,
         },
         { property: 'og:title', content: loaderData.name },
@@ -65,13 +89,13 @@ export const Route = createFileRoute('/wars/$warId')({
         { property: 'og:type', content: 'article' },
         {
           property: 'og:url',
-          content: absoluteUrl(`/wars/${params.warId}`, match.search.page),
+          content: absoluteUrl(warPath, match.search.page),
         },
       ],
       links: [
         {
           rel: 'canonical',
-          href: absoluteUrl(`/wars/${params.warId}`, match.search.page),
+          href: absoluteUrl(warPath, match.search.page),
         },
       ],
       scripts: [
@@ -80,7 +104,7 @@ export const Route = createFileRoute('/wars/$warId')({
             { name: 'Wars', url: absoluteUrl('/') },
             {
               name: loaderData.name,
-              url: absoluteUrl(`/wars/${params.warId}`),
+              url: absoluteUrl(warPath),
             },
           ]),
         ),
@@ -88,7 +112,7 @@ export const Route = createFileRoute('/wars/$warId')({
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
           name: loaderData.name,
-          url: absoluteUrl(`/wars/${params.warId}`, match.search.page),
+          url: absoluteUrl(warPath, match.search.page),
           description: `${stats.battleCount} battles documented, ${span}.`,
           isPartOf: { '@id': WEBSITE_ID },
         }),
@@ -161,11 +185,11 @@ function WarDetail() {
       </header>
 
       <PageGrid>
-        {/* Overview — generated summary */}
-        {war.summary && (
+        {/* Overview — generated summary (meta-output guard may suppress it) */}
+        {usableSummary(war.summary) && (
           <section className="py-10 border-b border-border">
             <p className="font-serif text-lg leading-relaxed text-foreground/90 max-w-3xl">
-              {war.summary}
+              {usableSummary(war.summary)}
             </p>
           </section>
         )}
@@ -266,120 +290,133 @@ function WarDetail() {
             </p>
           ) : (
             <ol className="grid gap-4" aria-label="List of battles">
-              {battles.map((b, i) => (
-                <li
-                  key={b.id}
-                  className="group relative border border-border rounded-lg overflow-hidden hover:border-accent/50 transition-colors"
-                >
-                  <Link
-                    to="/battles/$battleId"
-                    params={{ battleId: String(b.id) }}
-                    className="block p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label={`View details for ${b.name}`}
+              {battles.map((b, i) => {
+                // Rows that contradict the war's timespan lose their year;
+                // BC/AD sign flips are corrected for display.
+                const displayYear = battleDisplayYear(b.year, stats)
+                return (
+                  <li
+                    key={b.id}
+                    className="group relative border border-border rounded-lg overflow-hidden hover:border-accent/50 transition-colors"
                   >
-                    {/* Header row */}
-                    <div className="flex items-start justify-between gap-3 mb-3">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className="font-mono text-xs text-foreground/50 tabular-nums"
-                          aria-hidden="true"
-                        >
-                          {String(i + 1).padStart(2, '0')}
-                        </span>
-                        <h3 className="font-serif text-xl leading-tight group-hover:underline underline-offset-4 decoration-1">
-                          {b.name}
-                        </h3>
+                    <Link
+                      to="/battles/$battleId"
+                      params={{ battleId: String(b.id) }}
+                      className="block p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      aria-label={`View details for ${b.name}`}
+                    >
+                      {/* Header row */}
+                      <div className="flex items-start justify-between gap-3 mb-3">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className="font-mono text-xs text-foreground/50 tabular-nums"
+                            aria-hidden="true"
+                          >
+                            {String(i + 1).padStart(2, '0')}
+                          </span>
+                          <h3 className="font-serif text-xl leading-tight group-hover:underline underline-offset-4 decoration-1">
+                            {b.name}
+                          </h3>
+                        </div>
+                        {b.massacre && (
+                          <span
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-destructive/10 text-destructive text-xs rounded-sm border border-destructive/30 font-mono uppercase tracking-wider shrink-0"
+                            aria-label="Marked as massacre"
+                          >
+                            <Skull className="w-3.5 h-3.5" aria-hidden="true" />
+                            Massacre
+                          </span>
+                        )}
                       </div>
-                      {b.massacre && (
-                        <span
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-destructive/10 text-destructive text-xs rounded-sm border border-destructive/30 font-mono uppercase tracking-wider shrink-0"
-                          aria-label="Marked as massacre"
-                        >
-                          <Skull className="w-3.5 h-3.5" aria-hidden="true" />
-                          Massacre
-                        </span>
-                      )}
-                    </div>
 
-                    {/* Meta info row */}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-foreground/60 mb-3">
-                      <span
-                        className="inline-flex items-center gap-1.5"
-                        aria-label={`Year ${formatYear(b.year)}`}
-                      >
-                        <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-                        <Link
-                          to="/$year"
-                          params={{ year: String(b.year) }}
-                          className="hover:text-foreground transition-colors tabular-nums"
-                          onClick={(e) => e.stopPropagation()}
-                          aria-label={`Filter by year ${formatYear(b.year)}`}
-                        >
-                          {formatYear(b.year)}
-                        </Link>
-                      </span>
-                      <span
-                        className="inline-flex items-center gap-1.5"
-                        aria-label={`Location: ${formatLatitude(b.latitude, 2)}, ${formatLongitude(b.longitude, 2)}`}
-                      >
-                        <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                        {formatLatitude(b.latitude, 2)},{' '}
-                        {formatLongitude(b.longitude, 2)}
-                      </span>
-                      {b.country && (
+                      {/* Meta info row */}
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-foreground/60 mb-3">
+                        {displayYear !== null && (
+                          <span
+                            className="inline-flex items-center gap-1.5"
+                            aria-label={`Year ${formatYear(displayYear)}`}
+                          >
+                            <Calendar
+                              className="w-3.5 h-3.5"
+                              aria-hidden="true"
+                            />
+                            <Link
+                              to="/$year"
+                              params={{ year: String(displayYear) }}
+                              className="hover:text-foreground transition-colors tabular-nums"
+                              onClick={(e) => e.stopPropagation()}
+                              aria-label={`Filter by year ${formatYear(displayYear)}`}
+                            >
+                              {formatYear(displayYear)}
+                            </Link>
+                          </span>
+                        )}
                         <span
                           className="inline-flex items-center gap-1.5"
-                          aria-label={`Country: ${b.country.name}`}
+                          aria-label={`Location: ${formatLatitude(b.latitude, 2)}, ${formatLongitude(b.longitude, 2)}`}
                         >
-                          <Shield className="w-3.5 h-3.5" aria-hidden="true" />
-                          {b.country.name}
+                          <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                          {formatLatitude(b.latitude, 2)},{' '}
+                          {formatLongitude(b.longitude, 2)}
                         </span>
-                      )}
-                    </div>
-
-                    {/* Winner/Loser */}
-                    <div className="flex flex-wrap gap-2 mb-2">
-                      {b.winner && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-success/10 text-success text-sm rounded-sm border border-success/30 font-medium">
-                          <Crown className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span className="font-mono uppercase tracking-wider opacity-70">
-                            Winner:
-                          </span>{' '}
-                          {b.winner.name}
-                        </span>
-                      )}
-                      {b.loser && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-muted/30 text-foreground/60 text-sm rounded-sm border border-border/50">
-                          <span className="font-mono uppercase tracking-wider opacity-70">
-                            Loser:
-                          </span>{' '}
-                          {b.loser.name}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Participants */}
-                    {b.participants.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-sm rounded-sm border border-accent/40 font-medium">
-                          <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span className="font-mono uppercase tracking-wider opacity-70">
-                            Participants:
-                          </span>
-                        </span>
-                        {b.participants.map((p) => (
+                        {b.country && (
                           <span
-                            key={p.id}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-accent/10 text-foreground/70 text-sm rounded-sm border border-accent/30"
+                            className="inline-flex items-center gap-1.5"
+                            aria-label={`Country: ${b.country.name}`}
                           >
-                            {p.name}
+                            <Shield
+                              className="w-3.5 h-3.5"
+                              aria-hidden="true"
+                            />
+                            {b.country.name}
                           </span>
-                        ))}
+                        )}
                       </div>
-                    )}
-                  </Link>
-                </li>
-              ))}
+
+                      {/* Winner/Loser */}
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        {b.winner && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-success/10 text-success text-sm rounded-sm border border-success/30 font-medium">
+                            <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span className="font-mono uppercase tracking-wider opacity-70">
+                              Winner:
+                            </span>{' '}
+                            {b.winner.name}
+                          </span>
+                        )}
+                        {b.loser && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-muted/30 text-foreground/60 text-sm rounded-sm border border-border/50">
+                            <span className="font-mono uppercase tracking-wider opacity-70">
+                              Loser:
+                            </span>{' '}
+                            {b.loser.name}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Participants */}
+                      {b.participants.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-sm rounded-sm border border-accent/40 font-medium">
+                            <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span className="font-mono uppercase tracking-wider opacity-70">
+                              Participants:
+                            </span>
+                          </span>
+                          {b.participants.map((p) => (
+                            <span
+                              key={p.id}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-accent/10 text-foreground/70 text-sm rounded-sm border border-accent/30"
+                            >
+                              {p.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </Link>
+                  </li>
+                )
+              })}
             </ol>
           )}
 

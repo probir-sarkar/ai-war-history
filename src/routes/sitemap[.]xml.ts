@@ -3,6 +3,7 @@ import '#/polyfill'
 import { createFileRoute } from '@tanstack/react-router'
 import { getDb } from '#/db/index.ts'
 import { battles, wars } from '#/db/schema.ts'
+import { warSegment } from '#/lib/slug.ts'
 import { SITE_URL } from '#/lib/site.ts'
 
 async function handle() {
@@ -10,7 +11,7 @@ async function handle() {
   const db = getDb()
 
   const [warRows, battleRows, yearRows] = await Promise.all([
-    db.select({ id: wars.id }).from(wars).orderBy(wars.id),
+    db.select({ id: wars.id, name: wars.name }).from(wars).orderBy(wars.id),
     db.select({ id: battles.id }).from(battles).orderBy(battles.id),
     db
       .select({ year: battles.year })
@@ -22,7 +23,7 @@ async function handle() {
   const urls = [
     `${origin}/`,
     `${origin}/battles`,
-    ...warRows.map((w) => `${origin}/wars/${w.id}`),
+    ...warRows.map((w) => `${origin}/wars/${warSegment(w.id, w.name)}`),
     ...battleRows.map((b) => `${origin}/battles/${b.id}`),
     ...yearRows.map((y) => `${origin}/${y.year}`),
   ]

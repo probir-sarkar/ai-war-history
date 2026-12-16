@@ -71,13 +71,21 @@ export const casualtiesSchema = z.object({
 
 export type BattleCasualties = z.infer<typeof casualtiesSchema>
 
+/** Timespan of a war's battles, from min/max over the battles table. */
+export const yearSpanSchema = z.object({
+  minYear: z.number().nullable(),
+  maxYear: z.number().nullable(),
+})
+
 /**
  * Single-battle detail payload: list fields plus the generated summary and
- * casualty estimates. Lists stay lean — only getBattle carries these.
+ * casualty estimates, and the parent war's timespan (pages guard the battle
+ * year against it). Lists stay lean — only getBattle carries these.
  */
 export const battleDetailSchema = battleWithWarSchema.extend({
   summary: z.string().nullable(),
   casualties: casualtiesSchema.nullable(),
+  warSpan: yearSpanSchema,
 })
 
 /** A war plus aggregate stats over its battles (all computed in SQL). */

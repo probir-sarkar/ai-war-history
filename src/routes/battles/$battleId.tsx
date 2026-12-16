@@ -2,6 +2,8 @@ import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { orpc } from '#/orpc/client.ts'
 import { useQuery } from '@tanstack/react-query'
 import { formatYear, formatLatitude, formatLongitude } from '#/lib/format.ts'
+import { battleDisplayYear, scaleLabel, usableSummary } from '#/lib/quality.ts'
+import { warSegment } from '#/lib/slug.ts'
 import { breadcrumbJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
 import { isoTemporalCoverage } from '#/lib/dates.ts'
 import { absoluteUrl } from '#/lib/site.ts'
@@ -30,14 +32,23 @@ export const Route = createFileRoute('/battles/$battleId')({
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [] }
+    // The year is shown only when it doesn't contradict the parent war;
+    // summaries that read as raw model output are suppressed everywhere.
+    const displayYear = battleDisplayYear(loaderData.year, loaderData.warSpan)
+    const yearText = displayYear !== null ? formatYear(displayYear) : null
+    const yearTag = yearText !== null ? ` (${yearText})` : ''
+    const summary = usableSummary(loaderData.summary)
     const description =
-      loaderData.summary ??
-      `Battle of ${loaderData.name}, ${formatYear(loaderData.year)}${loaderData.war ? `. Part of the ${loaderData.war.name}.` : ''}${loaderData.winner ? ` Victor: ${loaderData.winner.name}.` : ''}`
+      summary ??
+      `Battle of ${loaderData.name}${yearText !== null ? `, ${yearText}` : ''}${loaderData.war ? `. Part of the ${loaderData.war.name}.` : ''}${loaderData.winner ? ` Victor: ${loaderData.winner.name}.` : ''}`
+    const warPath = loaderData.war
+      ? `/wars/${warSegment(loaderData.war.id, loaderData.war.name)}`
+      : null
 
     return {
       meta: [
         {
-          title: `Battle of ${loaderData.name} (${formatYear(loaderData.year)}) — War History Archive`,
+          title: `Battle of ${loaderData.name}${yearTag} — War History Archive`,
         },
         { name: 'description', content: description },
         { property: 'og:title', content: `Battle of ${loaderData.name}` },
@@ -55,11 +66,11 @@ export const Route = createFileRoute('/battles/$battleId')({
         jsonLdScript(
           breadcrumbJsonLd([
             { name: 'Wars', url: absoluteUrl('/') },
-            ...(loaderData.war
+            ...(loaderData.war && warPath
               ? [
                   {
                     name: loaderData.war.name,
-                    url: absoluteUrl(`/wars/${loaderData.war.id}`),
+                    url: absoluteUrl(warPath),
                   },
                 ]
               : []),
@@ -80,8 +91,8 @@ export const Route = createFileRoute('/battles/$battleId')({
           name: `Battle of ${loaderData.name}`,
           url: absoluteUrl(`/battles/${params.battleId}`),
           description,
-          ...(isoTemporalCoverage(loaderData.year)
-            ? { temporalCoverage: isoTemporalCoverage(loaderData.year) }
+          ...(displayYear !== null && isoTemporalCoverage(displayYear)
+            ? { temporalCoverage: isoTemporalCoverage(displayYear) }
             : {}),
           spatialCoverage: {
             '@type': 'Place',
@@ -121,6 +132,12 @@ export const Route = createFileRoute('/battles/$battleId')({
 function BattleDetail() {
   const battle = Route.useLoaderData()
 
+  // Guarded values: year hidden/corrected against the war's timespan,
+  // summary withheld when it reads as raw model output.
+  const displayYear = battleDisplayYear(battle.year, battle.warSpan)
+  const summary = usableSummary(battle.summary)
+  const scale = scaleLabel(battle.scale)
+
   const relatedQuery = useQuery({
     ...orpc.listAllBattles.queryOptions({
       input: { warId: battle.war?.id ?? 0, page: 1, pageSize: 24 },
@@ -146,9 +163,11 @@ function BattleDetail() {
 
       <header className="mt-6 border-b border-foreground pb-10">
         <div className="flex items-center gap-3 mb-6">
-          <div className="font-mono text-xs tabular-nums text-muted-foreground">
-            {formatYear(battle.year)}
-          </div>
+          {displayYear !== null && (
+            <div className="font-mono text-xs tabular-nums text-muted-foreground">
+              {formatYear(displayYear)}
+            </div>
+          )}
           {battle.massacre && (
             <span className="px-2 py-0.5 bg-destructive/10 text-destructive text-xs rounded-sm border border-destructive/30 font-mono uppercase tracking-widest">
               Massacre
@@ -180,17 +199,19 @@ function BattleDetail() {
           {battle.war && (
             <Link
               to="/wars/$warId"
-              params={{ warId: String(battle.war.id) }}
+              params={{
+                warId: warSegment(battle.war.id, battle.war.name),
+              }}
               className="hover:text-foreground underline underline-offset-4 decoration-1 transition-colors"
             >
               {battle.war.name}
             </Link>
           )}
-          {battle.scale && (
+          {scale && (
             <>
               {(battle.country || battle.war) && <span>•</span>}
               <span className="font-mono text-xs uppercase tracking-[0.15em]">
-                Scale: {battle.scale}
+                {scale}
               </span>
             </>
           )}
@@ -230,15 +251,19 @@ function BattleDetail() {
       </header>
 
       <PageGrid>
-        {/* Overview — generated summary with estimated casualties */}
-        {battle.summary && (
+        {/* Overview — generated summary (guard may withhold it), with casualty estimates */}
+        {(summary || battle.casualties) && (
           <section className="py-8 border-b border-border">
-            <h2 className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-4">
-              Overview
-            </h2>
-            <p className="font-serif text-lg leading-relaxed text-foreground/90 max-w-3xl">
-              {battle.summary}
-            </p>
+            {summary && (
+              <>
+                <h2 className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-4">
+                  Overview
+                </h2>
+                <p className="font-serif text-lg leading-relaxed text-foreground/90 max-w-3xl">
+                  {summary}
+                </p>
+              </>
+            )}
 
             {battle.casualties &&
               (battle.casualties.winnerStrength != null ||
@@ -328,26 +353,33 @@ function BattleDetail() {
               More from {battle.war.name}
             </h2>
             <ul className="divide-y divide-border border-y border-border">
-              {related.map((b) => (
-                <li key={b.id}>
-                  <Link
-                    to="/battles/$battleId"
-                    params={{ battleId: String(b.id) }}
-                    className="flex items-baseline justify-between gap-4 py-3 hover:bg-accent/5 transition-colors group"
-                  >
-                    <span className="font-serif text-lg group-hover:underline underline-offset-4 decoration-1">
-                      {b.name}
-                    </span>
-                    <span className="font-mono text-xs tabular-nums text-foreground/70 shrink-0">
-                      {formatYear(b.year)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
+              {related.map((b) => {
+                const relYear = battleDisplayYear(b.year, battle.warSpan)
+                return (
+                  <li key={b.id}>
+                    <Link
+                      to="/battles/$battleId"
+                      params={{ battleId: String(b.id) }}
+                      className="flex items-baseline justify-between gap-4 py-3 hover:bg-accent/5 transition-colors group"
+                    >
+                      <span className="font-serif text-lg group-hover:underline underline-offset-4 decoration-1">
+                        {b.name}
+                      </span>
+                      {relYear !== null && (
+                        <span className="font-mono text-xs tabular-nums text-foreground/70 shrink-0">
+                          {formatYear(relYear)}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                )
+              })}
             </ul>
             <Link
               to="/wars/$warId"
-              params={{ warId: String(battle.war.id) }}
+              params={{
+                warId: warSegment(battle.war.id, battle.war.name),
+              }}
               className="inline-block mt-4 font-mono text-xs uppercase tracking-[0.2em] underline underline-offset-4 decoration-1"
             >
               View all battles →
