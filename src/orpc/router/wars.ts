@@ -9,6 +9,7 @@ import {
   wars,
 } from '#/db/schema.ts'
 import { and, eq, ilike, sql } from 'drizzle-orm'
+import { usableSummary } from '#/lib/quality.ts'
 import {
   idParam,
   pageInput,
@@ -34,6 +35,10 @@ export const getWar = os
 
     const war = await db.query.wars.findFirst({ where: { id } })
     if (!war) return null
+
+    // Summaries that read as raw model output never leave the API — pages,
+    // payloads, and OpenAPI clients all get the sanitized value.
+    const summary = usableSummary(war.summary)
 
     // Stats are aggregations over the war's battles; RQB has none, so the
     // core builder (plus two raw SELECTs) computes them without loading
@@ -80,7 +85,7 @@ export const getWar = os
     return {
       id: war.id,
       name: war.name,
-      summary: war.summary,
+      summary,
       stats: {
         battleCount: agg?.battleCount ?? 0,
         minYear: agg?.minYear ?? null,
@@ -121,6 +126,9 @@ export const getBattle = os
 
     return {
       ...battle,
+      // Meta-model output never leaves the API — pages, the client transport
+      // payload, and OpenAPI clients all get the sanitized value.
+      summary: usableSummary(battle.summary),
       warSpan: spanRows.at(0) ?? { minYear: null, maxYear: null },
     }
   })
