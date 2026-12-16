@@ -65,8 +65,8 @@ app's routes.
 bun run deploy
 ```
 
-Secrets: `wrangler secret put MY_VAR` for each server secret. The Hyperdrive
-binding is configured in `wrangler.jsonc`.
+Secrets: `cf workers secrets update MY_VAR` for each server secret. The
+Hyperdrive binding is configured in `wrangler.jsonc`.
 
 ## Conventions
 

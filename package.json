@@ -14,7 +14,7 @@
     "lint": "eslint",
     "format": "prettier --write . && eslint --fix",
     "check": "prettier --check .",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "npm run build && cf deploy",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
@@ -22,7 +22,7 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx scripts/seed-db.ts",
     "db:enrich": "tsx scripts/enrich-db.ts",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "cf workers types"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -71,7 +71,6 @@
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vite": "^8.4.4",
-    "vitest": "^4.1.12",
-    "wrangler": "^4.174.0"
+    "vitest": "^4.1.12"
   }
 }
