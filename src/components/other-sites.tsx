@@ -56,7 +56,7 @@ function OtherSitesRail() {
   return (
     <aside
       aria-label="Other projects"
-      className="rail-scroll border-t border-border pt-8 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-8rem)] xl:overflow-y-auto xl:self-start xl:border-t-0 xl:pt-0"
+      className="rail-scroll border-t border-border pt-8 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-8rem)] xl:overflow-y-auto xl:self-start xl:border-t-0 xl:pt-4"
     >
       <h2 className="font-mono text-[10px] uppercase tracking-[0.25em] text-foreground/70 mb-4">
         Other projects
