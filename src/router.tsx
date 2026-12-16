@@ -14,7 +14,7 @@ export function getRouter() {
     scrollRestoration: true,
     // Prefetch a route's chunk + loader data on link hover/focus so the
     // click itself is instant.
-    defaultPreload: 'intent',
+    defaultPreload: false,
     defaultPreloadStaleTime: 30_000,
     // Give slow client-side loaders visible feedback quickly instead of a
     // frozen page.
