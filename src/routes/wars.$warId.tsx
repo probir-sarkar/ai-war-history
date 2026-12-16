@@ -35,6 +35,9 @@ export const Route = createFileRoute('/wars/$warId')({
     if (id === null) throw notFound()
     const war = await orpc.getWar.call({ warId: String(id) })
     if (!war) throw notFound()
+    // Sanitize before hydration: meta-model output must not ship in the
+    // dehydrated payload either.
+    const cleanWar = { ...war, summary: usableSummary(war.summary) }
 
     // Canonical war URLs are `/wars/{id}-{slug}`: bare ids and stale slugs
     // 301 to it so search engines keep exactly one war URL per war.
@@ -58,7 +61,7 @@ export const Route = createFileRoute('/wars/$warId')({
         },
       }),
     )
-    return war
+    return cleanWar
   },
   head: ({ loaderData, match }) => {
     if (!loaderData) return { meta: [] }

@@ -19,6 +19,9 @@ export const Route = createFileRoute('/battles/$battleId')({
     if (!/^\d+$/.test(params.battleId)) throw notFound()
     const result = await orpc.getBattle.call({ battleId: params.battleId })
     if (!result) throw notFound()
+    // Sanitize before hydration so meta-model output never ships in the
+    // dehydrated query payload.
+    const clean = { ...result, summary: usableSummary(result.summary) }
 
     // Prefetch same-war battles so the related section renders with the page.
     if (result.war) {
@@ -28,7 +31,7 @@ export const Route = createFileRoute('/battles/$battleId')({
         }),
       )
     }
-    return result
+    return clean
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [] }

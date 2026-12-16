@@ -10,3 +10,6 @@ THEME.md
 .kilo
 .tanstack
 .wrangler
+.cloudflare
+dist
+package-lock.json

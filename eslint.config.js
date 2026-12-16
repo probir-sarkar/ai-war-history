@@ -21,6 +21,7 @@ export default [
       'data-clean',
       'dist',
       '.kilo',
+      '.cloudflare',
       'worker-configuration.d.ts',
       'src/routeTree.gen.ts',
     ],
