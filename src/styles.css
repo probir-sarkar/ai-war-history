@@ -1,6 +1,5 @@
 @import '@fontsource-variable/inter';
 @import 'tailwindcss';
-@import 'tw-animate-css';
 
 * {
   box-sizing: border-box;
