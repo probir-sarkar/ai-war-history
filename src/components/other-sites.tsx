@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Label } from '#/components/badge.tsx'
 
 interface OtherSite {
   name: string
@@ -56,25 +57,23 @@ function OtherSitesRail() {
   return (
     <aside
       aria-label="Other projects"
-      className="rail-scroll border-t border-border pt-8 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-8rem)] xl:overflow-y-auto xl:self-start xl:border-t-0 xl:pt-4"
+      className="rail-scroll border-t border-border pt-8 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:self-start xl:overflow-y-auto xl:border-t-0 xl:pt-4"
     >
-      <h2 className="font-mono text-[10px] uppercase tracking-[0.25em] text-foreground/70 mb-4">
-        Other projects
-      </h2>
+      <Label className="mb-4">Other projects</Label>
       <ul className="flex flex-col gap-3">
         {OTHER_SITES.map((site) => (
           <li key={site.url}>
             <a
               href={trackedUrl(site.url)}
-              className="group block border border-border rounded-sm px-4 py-3.5 hover:border-foreground/50 hover:bg-accent/5 transition-colors"
+              className="group block rounded-xl border border-border bg-card px-4 py-3.5 transition-colors hover:bg-muted/50"
             >
-              <div className="font-serif text-lg leading-tight group-hover:underline underline-offset-4 decoration-1">
+              <div className="text-sm font-semibold leading-tight tracking-tight">
                 {site.name}
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-foreground/60">
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 {site.blurb}
               </p>
-              <div className="mt-2 font-mono text-[9px] uppercase tracking-[0.18em] text-foreground/45">
+              <div className="mt-2 text-xs text-muted-foreground/70">
                 {site.domain} ↗
               </div>
             </a>
@@ -88,7 +87,7 @@ function OtherSitesRail() {
 /** Two-column page body: content on the left, other-project cards on the right. */
 export function PageGrid({ children }: { children: ReactNode }) {
   return (
-    <div className="grid gap-14 xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-16 xl:items-start">
+    <div className="grid items-start gap-14 xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-16">
       <div className="min-w-0">{children}</div>
       <OtherSitesRail />
     </div>

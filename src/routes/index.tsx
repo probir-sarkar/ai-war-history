@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { homePageQueryOptions } from '#/api/wars.ts'
 import { useQuery } from '@tanstack/react-query'
-import { Search, X } from 'lucide-react'
+import { ChevronRight, Search, X } from 'lucide-react'
 import type { FormEvent } from 'react'
 
+import { Label } from '#/components/badge.tsx'
 import { Pagination } from '#/components/pagination.tsx'
 import { PageGrid } from '#/components/other-sites.tsx'
 import { itemListJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
@@ -114,115 +115,121 @@ function Index() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-12">
       {/* Hero */}
-      <section className="border-b border-foreground pb-12">
-        <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-foreground/70">
-          The Archive · {total} entries
-        </div>
-        <h1 className="font-serif text-5xl md:text-7xl mt-3 leading-[0.95]">
-          A record of conflict,
-          <br />
-          <em className="font-normal">from antiquity to now.</em>
+      <section className="pb-10">
+        <Label>
+          {q ? 'Search results' : 'The Archive'} · {total} entries
+        </Label>
+        <h1 className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight md:text-4xl">
+          {q ? (
+            <>
+              Wars matching <span className="font-medium">“{q}”</span>
+            </>
+          ) : (
+            'A record of conflict, from antiquity to now.'
+          )}
         </h1>
-        <p className="mt-6 max-w-2xl font-serif text-lg leading-relaxed text-foreground/70">
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Browse documented wars — by name, year, combatant, and outcome. Each
           entry links to its battles.
         </p>
       </section>
 
-      {/* Filters */}
-      <section className="py-8 border-b border-border">
+      {/* Search */}
+      <section className="border-b border-border pb-8">
         <form
           onSubmit={handleFilterSubmit}
-          className="grid md:grid-cols-[1fr_auto_auto] gap-6 items-end"
+          className="flex flex-col gap-3 sm:flex-row"
         >
-          <div>
-            <label
-              htmlFor="war-search"
-              className="block font-mono text-[10px] uppercase tracking-[0.2em] text-foreground/70 mb-2"
-            >
-              Search
-            </label>
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
             <input
               id="war-search"
               name="q"
               type="search"
               key={q ?? ''}
               defaultValue={q ?? ''}
-              placeholder="War name..."
-              className="w-full bg-transparent border-b border-foreground px-0 py-2 outline-none placeholder:text-foreground/50"
+              placeholder="Search wars by name…"
+              className="w-full rounded-lg border border-border bg-card py-2 pr-3 pl-9 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-foreground/30 focus:ring-2 focus:ring-ring/30"
             />
           </div>
-          <button
-            type="submit"
-            className="flex items-center gap-2 px-4 py-2 border border-foreground/30 hover:border-foreground text-foreground/70 hover:text-foreground font-mono text-xs uppercase tracking-[0.15em] transition-colors"
-          >
-            <Search className="w-4 h-4" />
-            Filter
-          </button>
-          {q && (
+          <div className="flex gap-2">
             <button
-              type="button"
-              onClick={handleClear}
-              className="flex items-center gap-2 px-4 py-2 border border-border hover:border-foreground text-foreground/70 hover:text-foreground font-mono text-xs uppercase tracking-[0.15em] transition-colors"
+              type="submit"
+              className="inline-flex items-center gap-2 rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90"
             >
-              <X className="w-4 h-4" />
-              Clear
+              <Search className="h-4 w-4" aria-hidden="true" />
+              Search
             </button>
-          )}
+            {q && (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+                Clear
+              </button>
+            )}
+          </div>
         </form>
       </section>
 
       {/* Results meta */}
       <PageGrid>
-        <div className="flex items-baseline justify-between py-4 font-mono text-[10px] uppercase tracking-[0.2em] text-foreground/70">
-          <span>
+        <div className="flex items-baseline justify-between py-4">
+          <Label>
             {total} {total === 1 ? 'entry' : 'entries'}
-          </span>
-          <span>
+          </Label>
+          <Label>
             Page {currentPage} / {totalPages}
-          </span>
+          </Label>
         </div>
 
         {/* List */}
         <section>
-          <div className="grid grid-cols-12 gap-4 py-3 font-mono text-[10px] uppercase tracking-[0.2em] text-foreground/70 border-b border-border">
-            <div className="col-span-1">ID</div>
-            <div className="col-span-8">Name</div>
-            <div className="col-span-2">Battles</div>
-            <div className="col-span-1 hidden md:block" />
+          <div className="divide-y divide-border rounded-xl border border-border bg-card">
+            {warsQuery.isLoading ? (
+              <div className="px-5 py-16 text-center text-sm text-muted-foreground">
+                Loading…
+              </div>
+            ) : items.length === 0 ? (
+              <div className="px-5 py-16 text-center text-sm text-muted-foreground">
+                No wars match this search.
+              </div>
+            ) : (
+              items.map((w) => (
+                <Link
+                  key={w.id}
+                  to="/wars/$warId"
+                  params={{ warId: warSegment(w.id, w.name) }}
+                  className="group flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                >
+                  <div className="min-w-0">
+                    <h2 className="truncate text-base font-medium leading-snug">
+                      {w.name}
+                    </h2>
+                    <div className="mt-0.5 text-sm tabular-nums text-muted-foreground md:hidden">
+                      {w.battle_count}{' '}
+                      {w.battle_count === 1 ? 'battle' : 'battles'}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="hidden text-sm tabular-nums text-muted-foreground md:inline">
+                      {w.battle_count}{' '}
+                      {w.battle_count === 1 ? 'battle' : 'battles'}
+                    </span>
+                    <ChevronRight
+                      className="h-4 w-4 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </Link>
+              ))
+            )}
           </div>
-
-          {warsQuery.isLoading ? (
-            <div className="py-16 text-center text-foreground/70 font-mono text-xs uppercase tracking-[0.2em]">
-              Loading...
-            </div>
-          ) : items.length === 0 ? (
-            <div className="py-16 text-center text-foreground/70 font-mono text-xs uppercase tracking-[0.2em]">
-              No entries match.
-            </div>
-          ) : (
-            items.map((w) => (
-              <Link
-                key={w.id}
-                to="/wars/$warId"
-                params={{ warId: warSegment(w.id, w.name) }}
-                className="grid grid-cols-12 gap-4 py-6 border-b border-border hover:bg-accent/10 transition-colors group"
-              >
-                <div className="col-span-1 font-mono text-xs pt-1 tabular-nums">
-                  {w.id}
-                </div>
-                <div className="col-span-11 md:col-span-8">
-                  <h2 className="font-serif text-2xl leading-tight group-hover:underline underline-offset-4 decoration-1">
-                    {w.name}
-                  </h2>
-                </div>
-                <div className="col-span-4 md:col-span-2 text-sm pt-1.5 text-foreground/70">
-                  {w.battle_count} {w.battle_count === 1 ? 'battle' : 'battles'}
-                </div>
-                <div className="hidden md:block col-span-1 text-right">→</div>
-              </Link>
-            ))
-          )}
         </section>
 
         <Pagination

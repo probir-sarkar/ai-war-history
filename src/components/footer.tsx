@@ -6,11 +6,13 @@ import { Link } from '@tanstack/react-router'
  */
 export function Footer() {
   return (
-    <footer className="border-t border-border mt-20">
-      <div className="max-w-6xl mx-auto px-6 py-12 grid gap-8 md:grid-cols-[1fr_auto] md:items-start">
+    <footer className="mt-20 border-t border-border">
+      <div className="mx-auto grid max-w-6xl gap-8 px-6 py-12 md:grid-cols-[1fr_auto] md:items-start">
         <div>
-          <div className="font-serif text-lg">War History Archive</div>
-          <p className="mt-3 max-w-xl font-serif text-sm leading-relaxed text-foreground/60">
+          <div className="text-sm font-semibold tracking-tight">
+            War History Archive
+          </div>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
             A chronological record of armed conflict, from antiquity to now.
             Battle summaries and casualty figures are AI-generated from archival
             records and peer sources — treat them as approximate.
@@ -18,24 +20,18 @@ export function Footer() {
         </div>
         <nav
           aria-label="Footer"
-          className="flex gap-6 font-mono text-[10px] uppercase tracking-[0.2em] text-foreground/60"
+          className="flex gap-6 text-sm text-muted-foreground"
         >
-          <Link
-            to="/"
-            className="hover:text-foreground underline-offset-4 hover:underline decoration-1 transition-colors"
-          >
+          <Link to="/" className="transition-colors hover:text-foreground">
             Wars
           </Link>
           <Link
             to="/battles"
-            className="hover:text-foreground underline-offset-4 hover:underline decoration-1 transition-colors"
+            className="transition-colors hover:text-foreground"
           >
             Battles
           </Link>
-          <Link
-            to="/years"
-            className="hover:text-foreground underline-offset-4 hover:underline decoration-1 transition-colors"
-          >
+          <Link to="/years" className="transition-colors hover:text-foreground">
             Years
           </Link>
         </nav>

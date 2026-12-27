@@ -1,53 +1,55 @@
 import { Link } from '@tanstack/react-router'
+import { ThemeToggle } from '#/components/theme-toggle.tsx'
 
 const navLinkClass =
-  'font-mono text-xs uppercase tracking-[0.15em] text-foreground/80 hover:text-foreground transition-colors'
+  'text-sm text-muted-foreground transition-colors hover:text-foreground'
+
+const navActiveClass = 'text-sm font-medium text-foreground'
 
 export function Navigation() {
   return (
-    <nav className="border-b border-border bg-background/90 backdrop-blur-sm sticky top-0 z-50">
-      <div className="max-w-6xl mx-auto px-6 py-4">
+    <nav className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-sm">
+      <div className="mx-auto max-w-6xl px-6 py-3.5">
         <div className="flex items-center justify-between">
           {/* Logo/Home link */}
           <Link
             to="/"
-            className="font-serif text-xl text-foreground hover:text-accent transition-colors"
+            className="text-base font-semibold tracking-tight text-foreground transition-colors hover:text-accent-foreground"
           >
             War History Archive
           </Link>
 
-          <div className="flex items-center gap-6">
-            <Link
-              to="/"
-              activeOptions={{ exact: true }}
-              className={navLinkClass}
-              activeProps={{
-                className:
-                  'text-foreground underline underline-offset-8 decoration-1',
-              }}
-            >
-              Wars
-            </Link>
-            <Link
-              to="/battles"
-              className={navLinkClass}
-              activeProps={{
-                className:
-                  'text-foreground underline underline-offset-8 decoration-1',
-              }}
-            >
-              Battles
-            </Link>
-            <Link
-              to="/years"
-              className={navLinkClass}
-              activeProps={{
-                className:
-                  'text-foreground underline underline-offset-8 decoration-1',
-              }}
-            >
-              Years
-            </Link>
+          <div className="flex items-center gap-5">
+            <div className="flex items-center gap-5">
+              <Link
+                to="/"
+                activeOptions={{ exact: true }}
+                className={navLinkClass}
+                activeProps={{ className: navActiveClass }}
+              >
+                Wars
+              </Link>
+              <Link
+                to="/battles"
+                className={navLinkClass}
+                activeProps={{ className: navActiveClass }}
+              >
+                Battles
+              </Link>
+              <Link
+                to="/years"
+                className={navLinkClass}
+                activeProps={{ className: navActiveClass }}
+              >
+                Years
+              </Link>
+            </div>
+            <div
+              className="h-4 w-px bg-border"
+              role="presentation"
+              aria-hidden="true"
+            />
+            <ThemeToggle />
           </div>
         </div>
       </div>

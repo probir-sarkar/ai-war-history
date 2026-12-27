@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { formatYear } from '#/lib/format.ts'
+import { Label } from '#/components/badge.tsx'
 import type { YearCount } from '#/api/schema.ts'
 
 /**
@@ -16,14 +17,12 @@ export function WarTimeline({ data }: { data: YearCount[] }) {
   const last = data[data.length - 1].year
 
   return (
-    <section className="py-10 border-b border-border">
-      <h2 className="font-mono text-[10px] uppercase tracking-[0.25em] text-foreground/70 mb-6">
-        Battles per year
-      </h2>
+    <section className="border-b border-border py-10">
+      <Label className="mb-4">Battles per year</Label>
       <div
         role="img"
         aria-label={`Battles per year from ${formatYear(first)} to ${formatYear(last)}; bar height shows each year's share of the war's battles.`}
-        className="flex items-end gap-px h-20 overflow-hidden"
+        className="flex h-20 items-end gap-px overflow-hidden"
       >
         {data.map((d) => {
           const label = `${formatYear(d.year)} · ${d.count} ${d.count === 1 ? 'battle' : 'battles'}`
@@ -35,17 +34,17 @@ export function WarTimeline({ data }: { data: YearCount[] }) {
               title={label}
               aria-label={label}
               tabIndex={-1}
-              className="group/bar min-w-px flex items-end h-full focus-visible:outline-none flex-1"
+              className="group/bar flex h-full min-w-px flex-1 items-end focus-visible:outline-none"
             >
               <span
-                className="block w-full bg-foreground/25 group-hover/bar:bg-accent transition-colors"
+                className="block w-full rounded-t-[2px] bg-foreground/20 transition-colors group-hover/bar:bg-accent"
                 style={{ height: `${Math.max(3, (d.count / max) * 100)}%` }}
               />
             </Link>
           )
         })}
       </div>
-      <div className="mt-2 flex justify-between font-mono text-[9px] uppercase tracking-[0.15em] text-foreground/50 tabular-nums">
+      <div className="mt-2 flex justify-between text-xs tabular-nums text-muted-foreground">
         <span>{formatYear(first)}</span>
         <span>{formatYear(last)}</span>
       </div>

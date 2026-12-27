@@ -12,8 +12,9 @@ import { warSegment } from '#/lib/slug.ts'
 import { breadcrumbJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
 import { isoTemporalCoverage } from '#/lib/dates.ts'
 import { absoluteUrl } from '#/lib/site.ts'
+import { Badge, Label } from '#/components/badge.tsx'
 import { PageGrid } from '#/components/other-sites.tsx'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 
 const RELATED_COUNT = 6
 
@@ -127,10 +128,10 @@ export const Route = createFileRoute('/battles/$battleId')({
   },
   notFoundComponent: () => (
     <div className="mx-auto max-w-3xl px-6 py-24 text-center">
-      <h1 className="font-serif text-4xl">Entry not found</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Entry not found</h1>
       <Link
         to="/battles"
-        className="font-mono text-xs uppercase tracking-[0.2em] underline mt-6 inline-block"
+        className="mt-6 inline-block text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
       >
         Back to battles
       </Link>
@@ -147,6 +148,12 @@ function BattleDetail() {
   const displayYear = battleDisplayYear(battle.year, battle.warSpan)
   const summary = usableSummary(battle.summary)
   const scale = scaleLabel(battle.scale)
+  const hasCasualties =
+    battle.casualties &&
+    (battle.casualties.winnerStrength != null ||
+      battle.casualties.loserStrength != null ||
+      battle.casualties.winnerCasualties != null ||
+      battle.casualties.loserCasualties != null)
 
   const relatedQuery = useQuery({
     ...listAllBattlesQueryOptions({
@@ -170,199 +177,155 @@ function BattleDetail() {
     <article className="mx-auto max-w-6xl px-6 py-12">
       <Link
         to="/battles"
-        className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground hover:underline"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
-        ← Battles
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Battles
       </Link>
 
-      <header className="mt-6 border-b border-foreground pb-10">
-        <div className="flex items-center gap-3 mb-6">
+      <header className="mt-5">
+        <div className="flex flex-wrap items-center gap-2">
           {displayYear !== null && (
-            <div className="font-mono text-xs tabular-nums text-muted-foreground">
+            <span className="text-sm tabular-nums text-muted-foreground">
               {formatYear(displayYear)}
-            </div>
-          )}
-          {battle.massacre && (
-            <span className="px-2 py-0.5 bg-destructive/10 text-destructive text-xs rounded-sm border border-destructive/30 font-mono uppercase tracking-widest">
-              Massacre
             </span>
           )}
-          {battle.theatres && battle.theatres.length > 0 && (
-            <div className="flex items-center gap-1.5">
-              {battle.theatres.map((t) => (
-                <span
-                  key={t}
-                  className="px-2 py-0.5 bg-accent/10 text-foreground text-xs rounded-sm border border-border font-mono uppercase tracking-wider"
-                >
-                  {t}
-                </span>
-              ))}
-            </div>
-          )}
+          {battle.massacre && <Badge variant="destructive">Massacre</Badge>}
+          {battle.theatres &&
+            battle.theatres.length > 0 &&
+            battle.theatres.map((t) => (
+              <Badge key={t} variant="outline">
+                {t}
+              </Badge>
+            ))}
         </div>
 
-        <h1 className="font-serif text-5xl md:text-6xl leading-none">
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">
           Battle of {battle.name}
         </h1>
 
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-          {battle.country && (
-            <span className="font-serif">{battle.country.name}</span>
-          )}
-          {battle.country && battle.war && <span>•</span>}
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          {battle.country && <span>{battle.country.name}</span>}
+          {battle.country && battle.war && <span aria-hidden="true">·</span>}
           {battle.war && (
             <Link
               to="/wars/$warId"
               params={{
                 warId: warSegment(battle.war.id, battle.war.name),
               }}
-              className="hover:text-foreground underline underline-offset-4 decoration-1 transition-colors"
+              className="font-medium text-foreground/80 underline-offset-2 transition-colors hover:text-foreground hover:underline"
             >
               {battle.war.name}
             </Link>
           )}
           {scale && (
             <>
-              {(battle.country || battle.war) && <span>•</span>}
-              <span className="font-mono text-xs uppercase tracking-[0.15em]">
-                {scale}
-              </span>
+              {(battle.country || battle.war) && (
+                <span aria-hidden="true">·</span>
+              )}
+              <span>{scale}</span>
             </>
           )}
         </div>
 
         {(battle.winner || battle.loser) && (
-          <div className="mt-8 p-5 bg-muted/30 rounded-sm border border-border">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-8">
-                {battle.winner && (
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground block mb-1">
-                      Victor
-                    </span>
-                    <span className="font-serif text-xl">
-                      {battle.winner.name}
-                    </span>
-                  </div>
-                )}
-                {battle.winner && battle.loser && (
-                  <span className="text-muted-foreground">vs</span>
-                )}
-                {battle.loser && (
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground block mb-1">
-                      Defeated
-                    </span>
-                    <span className="font-serif text-xl">
-                      {battle.loser.name}
-                    </span>
-                  </div>
-                )}
+          <div
+            className={`mt-6 grid gap-px overflow-hidden rounded-xl border border-border bg-border ${battle.winner && battle.loser ? 'sm:grid-cols-2' : ''}`}
+          >
+            {battle.winner && (
+              <div className="bg-card p-4">
+                <Label>{battle.loser ? 'Victor' : 'Outcome'}</Label>
+                <div
+                  className={`mt-1 text-lg font-semibold ${battle.loser ? 'text-success' : 'text-foreground'}`}
+                >
+                  {battle.winner.name}
+                </div>
               </div>
-            </div>
+            )}
+            {battle.loser && (
+              <div className="bg-card p-4">
+                <Label>Defeated</Label>
+                <div className="mt-1 text-lg font-semibold text-destructive/90">
+                  {battle.loser.name}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </header>
 
       <PageGrid>
         {/* Overview — generated summary (guard may withhold it), with casualty estimates */}
-        {(summary || battle.casualties) && (
-          <section className="py-8 border-b border-border">
+        {(summary || hasCasualties) && (
+          <section className="border-b border-border py-8">
             {summary && (
               <>
-                <h2 className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-4">
-                  Overview
-                </h2>
-                <p className="font-serif text-lg leading-relaxed text-foreground/90 max-w-3xl">
-                  {summary}
-                </p>
+                <Label className="mb-3">Overview</Label>
+                <p className="max-w-3xl text-base leading-relaxed">{summary}</p>
               </>
             )}
 
-            {battle.casualties &&
-              (battle.casualties.winnerStrength != null ||
-                battle.casualties.loserStrength != null ||
-                battle.casualties.winnerCasualties != null ||
-                battle.casualties.loserCasualties != null) && (
-                <div className="mt-8 max-w-md">
-                  <div className="grid grid-cols-[5.5rem_1fr_1fr] gap-x-6 gap-y-2 text-sm">
-                    <span />
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                      Victor
-                    </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                      Defeated
-                    </span>
-
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground self-center">
-                      Strength
-                    </span>
-                    <span className="font-serif tabular-nums">
-                      {fmt(battle.casualties.winnerStrength)}
-                    </span>
-                    <span className="font-serif tabular-nums">
-                      {fmt(battle.casualties.loserStrength)}
-                    </span>
-
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground self-center">
-                      Casualties
-                    </span>
-                    <span className="font-serif tabular-nums">
-                      {fmt(battle.casualties.winnerCasualties)}
-                    </span>
-                    <span className="font-serif tabular-nums">
-                      {fmt(battle.casualties.loserCasualties)}
-                    </span>
-                  </div>
-                  <div className="mt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                    Figures AI-estimated · confidence:{' '}
-                    {battle.casualties.confidence}
-                  </div>
+            {battle.casualties && hasCasualties && (
+              <div className="mt-6 max-w-md overflow-hidden rounded-xl border border-border">
+                <div className="grid grid-cols-[6rem_1fr_1fr] gap-x-4 border-b border-border bg-muted/40 px-4 py-2.5">
+                  <span />
+                  <Label>Victor</Label>
+                  <Label>Defeated</Label>
                 </div>
-              )}
+                <div className="grid grid-cols-[6rem_1fr_1fr] gap-x-4 gap-y-2 px-4 py-3 text-sm">
+                  <span className="self-center text-muted-foreground">
+                    Strength
+                  </span>
+                  <Num value={battle.casualties.winnerStrength} />
+                  <Num value={battle.casualties.loserStrength} />
+                  <span className="self-center text-muted-foreground">
+                    Casualties
+                  </span>
+                  <Num value={battle.casualties.winnerCasualties} />
+                  <Num value={battle.casualties.loserCasualties} />
+                </div>
+                <div className="border-t border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
+                  Figures AI-estimated · confidence:{' '}
+                  {battle.casualties.confidence}
+                </div>
+              </div>
+            )}
           </section>
         )}
 
         {/* Coordinates — embedded map, with the plain link as fallback */}
-        <section className="py-8 border-b border-border">
-          <div className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground mb-3">
-            Coordinates
-          </div>
-          <div className="mt-3 border border-border rounded-sm overflow-hidden">
+        <section className="border-b border-border py-8">
+          <Label className="mb-3">Coordinates</Label>
+          <div className="overflow-hidden rounded-xl border border-border">
             <iframe
               src={mapEmbedUrl}
               title={`Map centred on the Battle of ${battle.name}`}
               loading="lazy"
-              className="block w-full aspect-[16/7] bg-muted"
+              className="block aspect-[16/7] w-full bg-muted"
             />
           </div>
           <a
             href={mapUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-1.5 font-serif text-lg underline decoration-1 underline-offset-4 hover:decoration-foreground"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
             aria-label={`View Battle of ${battle.name} on OpenStreetMap`}
           >
             {formatLatitude(battle.latitude, 4)},{' '}
             {formatLongitude(battle.longitude, 4)}
-            <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </a>
         </section>
 
         {/* Participants */}
         {battle.participants.length > 0 && (
-          <section className="py-8 border-b border-border">
-            <h2 className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-4">
+          <section className="border-b border-border py-8">
+            <Label className="mb-4">
               Participants ({battle.participants.length})
-            </h2>
+            </Label>
             <div className="flex flex-wrap gap-2">
               {battle.participants.map((p) => (
-                <span
-                  key={p.id}
-                  className="px-3 py-1 bg-background text-foreground text-sm rounded-sm border border-border"
-                >
-                  {tidyName(p.name)}
-                </span>
+                <Badge key={p.id}>{tidyName(p.name)}</Badge>
               ))}
             </div>
           </section>
@@ -371,10 +334,8 @@ function BattleDetail() {
         {/* Related battles from the same war */}
         {battle.war && related.length > 0 && (
           <section className="py-8">
-            <h2 className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-4">
-              More from {battle.war.name}
-            </h2>
-            <ul className="divide-y divide-border border-y border-border">
+            <Label className="mb-4">More from {battle.war.name}</Label>
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
               {related.map((b) => {
                 const relYear = battleDisplayYear(b.year, battle.warSpan)
                 return (
@@ -382,13 +343,11 @@ function BattleDetail() {
                     <Link
                       to="/battles/$battleId"
                       params={{ battleId: String(b.id) }}
-                      className="flex items-baseline justify-between gap-4 py-3 hover:bg-accent/5 transition-colors group"
+                      className="flex items-baseline justify-between gap-4 px-4 py-3 transition-colors hover:bg-muted/40"
                     >
-                      <span className="font-serif text-lg group-hover:underline underline-offset-4 decoration-1">
-                        {b.name}
-                      </span>
+                      <span className="text-sm font-medium">{b.name}</span>
                       {relYear !== null && (
-                        <span className="font-mono text-xs tabular-nums text-foreground/70 shrink-0">
+                        <span className="text-xs tabular-nums text-muted-foreground">
                           {formatYear(relYear)}
                         </span>
                       )}
@@ -402,7 +361,7 @@ function BattleDetail() {
               params={{
                 warId: warSegment(battle.war.id, battle.war.name),
               }}
-              className="inline-block mt-4 font-mono text-xs uppercase tracking-[0.2em] underline underline-offset-4 decoration-1"
+              className="mt-4 inline-block text-sm font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
             >
               View all battles →
             </Link>
@@ -410,5 +369,12 @@ function BattleDetail() {
         )}
       </PageGrid>
     </article>
+  )
+}
+
+/** Right-aligned tabular figure; an em dash when the record has none. */
+function Num({ value }: { value: number | null }) {
+  return (
+    <span className="text-right font-medium tabular-nums">{fmt(value)}</span>
   )
 }

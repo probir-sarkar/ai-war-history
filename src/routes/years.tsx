@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { yearsOverviewQueryOptions } from '#/api/wars.ts'
 import { formatYear } from '#/lib/format.ts'
+import { PageHeader } from '#/components/page-header.tsx'
 import { PageGrid } from '#/components/other-sites.tsx'
 import { absoluteUrl } from '#/lib/site.ts'
 
@@ -47,56 +48,54 @@ function YearsIndex() {
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-12">
-      <header className="border-b border-foreground pb-10">
-        <div className="font-mono text-[10px] uppercase tracking-[0.25em]">
-          Index III
-        </div>
-        <h1 className="font-serif text-5xl md:text-6xl mt-3">Years</h1>
-        <p className="mt-4 max-w-xl font-serif text-lg leading-relaxed text-foreground/70">
-          {totalBattles} recorded engagements, century by century. Each year
-          links to its battles.
-        </p>
-      </header>
+      <PageHeader
+        kicker="Index III"
+        title="Years"
+        lede={
+          <>
+            {totalBattles} recorded engagements, century by century. Each year
+            links to its battles.
+          </>
+        }
+      />
 
       <PageGrid>
         {centuries.map((c) => (
           <section
             key={c.century}
             aria-label={centuryLabel(c.century)}
-            className="grid md:grid-cols-[14rem_1fr] gap-4 md:gap-10 py-7 border-b border-border"
+            className="grid gap-4 border-b border-border py-6 md:grid-cols-[14rem_1fr] md:gap-10"
           >
             <div>
-              <h2 className="font-serif text-2xl leading-tight">
+              <h2 className="text-lg font-semibold tracking-tight">
                 {centuryLabel(c.century)}
               </h2>
-              <div className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-foreground/60 tabular-nums">
+              <div className="mt-1 text-xs tabular-nums text-muted-foreground">
                 {c.total} {c.total === 1 ? 'battle' : 'battles'}
               </div>
               {/* Relative load bar (sqrt-scaled so quiet centuries stay visible) */}
               <div
-                className="mt-3 h-1 bg-muted overflow-hidden rounded-sm"
+                className="mt-3 h-1 overflow-hidden rounded-full bg-muted"
                 role="presentation"
               >
                 <div
-                  className="h-full bg-accent/60"
+                  className="h-full rounded-full bg-accent/70"
                   style={{
                     width: `${Math.sqrt(c.total / maxTotal) * 100}%`,
                   }}
                 />
               </div>
             </div>
-            <div className="flex flex-wrap items-start content-start gap-2">
+            <div className="flex flex-wrap items-start content-start gap-1.5">
               {c.topYears.map((y) => (
                 <Link
                   key={y.year}
                   to="/$year"
                   params={{ year: String(y.year) }}
-                  className="group px-3 py-1.5 bg-background border border-border rounded-sm hover:border-foreground/50 hover:bg-accent/5 transition-colors"
+                  className="rounded-md bg-muted/70 px-2.5 py-1 text-sm font-medium tabular-nums transition-colors hover:bg-accent/20"
                 >
-                  <span className="font-serif group-hover:underline underline-offset-4 decoration-1">
-                    {formatYear(y.year)}
-                  </span>
-                  <span className="ml-2 font-mono text-[10px] tabular-nums text-foreground/60">
+                  {formatYear(y.year)}
+                  <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                     {y.count}
                   </span>
                 </Link>
