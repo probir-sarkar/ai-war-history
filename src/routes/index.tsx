@@ -5,6 +5,7 @@ import { ChevronRight, Search, X } from 'lucide-react'
 import type { FormEvent } from 'react'
 
 import { Label } from '#/components/badge.tsx'
+import { EmblemArt, SwordGroundArt } from '#/components/art.tsx'
 import { Pagination } from '#/components/pagination.tsx'
 import { PageGrid } from '#/components/other-sites.tsx'
 import { itemListJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
@@ -115,7 +116,8 @@ function Index() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-12">
       {/* Hero */}
-      <section className="pb-10">
+      <section className="relative pb-10">
+        <EmblemArt className="pointer-events-none absolute -top-8 right-0 hidden w-60 text-muted-foreground/25 lg:block xl:w-72" />
         <Label>
           {q ? 'Search results' : 'The Archive'} · {total} entries
         </Label>
@@ -196,8 +198,11 @@ function Index() {
                 Loading…
               </div>
             ) : items.length === 0 ? (
-              <div className="px-5 py-16 text-center text-sm text-muted-foreground">
-                No wars match this search.
+              <div className="flex flex-col items-center gap-4 px-5 py-16 text-center">
+                <SwordGroundArt className="h-20 text-muted-foreground/40" />
+                <p className="text-sm text-muted-foreground">
+                  No wars match this search.
+                </p>
               </div>
             ) : (
               items.map((w) => (

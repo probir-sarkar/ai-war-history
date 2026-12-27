@@ -3,6 +3,7 @@ import { listAllBattlesQueryOptions } from '#/api/wars.ts'
 import { useQuery } from '@tanstack/react-query'
 import { formatYear } from '#/lib/format.ts'
 import { Label } from '#/components/badge.tsx'
+import { SwordGroundArt } from '#/components/art.tsx'
 import { BattleCard } from '#/components/battle-card.tsx'
 import { Pagination } from '#/components/pagination.tsx'
 import { PageGrid } from '#/components/other-sites.tsx'
@@ -135,8 +136,11 @@ function YearPage() {
       <PageGrid>
         <div className="py-6">
           {battles.length === 0 ? (
-            <div className="py-20 text-center text-sm text-muted-foreground">
-              No battles recorded for this year
+            <div className="flex flex-col items-center gap-4 py-20 text-center">
+              <SwordGroundArt className="h-20 text-muted-foreground/40" />
+              <p className="text-sm text-muted-foreground">
+                No battles recorded for this year
+              </p>
             </div>
           ) : (
             <div className="grid gap-3">

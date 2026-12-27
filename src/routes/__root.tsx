@@ -8,6 +8,7 @@ import {
 
 import { Navigation } from '../components/navigation'
 import { Footer } from '../components/footer'
+import { BrokenColumnArt } from '../components/art'
 import { jsonLdScript, websiteJsonLd } from '../lib/jsonld'
 import { THEME_INIT_SCRIPT } from '../lib/theme'
 import { absoluteUrl } from '../lib/site'
@@ -76,7 +77,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
         404
       </div>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+      <BrokenColumnArt className="mx-auto h-24 text-muted-foreground/40" />
+      <h1 className="mt-4 text-3xl font-semibold tracking-tight">
         Page not found
       </h1>
       <p className="mt-4 text-sm text-muted-foreground">

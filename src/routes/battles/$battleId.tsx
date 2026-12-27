@@ -13,6 +13,7 @@ import { breadcrumbJsonLd, jsonLdScript } from '#/lib/jsonld.ts'
 import { isoTemporalCoverage } from '#/lib/dates.ts'
 import { absoluteUrl } from '#/lib/site.ts'
 import { Badge, Label } from '#/components/badge.tsx'
+import { BrokenColumnArt } from '#/components/art.tsx'
 import { PageGrid } from '#/components/other-sites.tsx'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 
@@ -128,7 +129,10 @@ export const Route = createFileRoute('/battles/$battleId')({
   },
   notFoundComponent: () => (
     <div className="mx-auto max-w-3xl px-6 py-24 text-center">
-      <h1 className="text-3xl font-semibold tracking-tight">Entry not found</h1>
+      <BrokenColumnArt className="mx-auto h-24 text-muted-foreground/40" />
+      <h1 className="mt-4 text-3xl font-semibold tracking-tight">
+        Entry not found
+      </h1>
       <Link
         to="/battles"
         className="mt-6 inline-block text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"

@@ -21,6 +21,7 @@ import {
   CollapsibleTrigger,
 } from '#/components/ui/collapsible'
 import { Badge, Label } from '#/components/badge.tsx'
+import { BrokenColumnArt, SwordGroundArt } from '#/components/art.tsx'
 import { BattleCard } from '#/components/battle-card.tsx'
 import { Pagination } from '#/components/pagination.tsx'
 import { PageGrid } from '#/components/other-sites.tsx'
@@ -149,7 +150,10 @@ export const Route = createFileRoute('/wars/$warId')({
   },
   notFoundComponent: () => (
     <div className="mx-auto max-w-3xl px-6 py-24 text-center">
-      <h1 className="text-3xl font-semibold tracking-tight">Entry not found</h1>
+      <BrokenColumnArt className="mx-auto h-24 text-muted-foreground/40" />
+      <h1 className="mt-4 text-3xl font-semibold tracking-tight">
+        Entry not found
+      </h1>
       <Link
         to="/"
         className="mt-6 inline-block text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
@@ -301,9 +305,12 @@ function WarDetail() {
           <Label className="mb-4">Battles ({stats.battleCount})</Label>
 
           {stats.battleCount === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No battles indexed for this war.
-            </p>
+            <div className="flex flex-col items-center gap-4 py-12 text-center">
+              <SwordGroundArt className="h-20 text-muted-foreground/40" />
+              <p className="text-sm text-muted-foreground">
+                No battles indexed for this war.
+              </p>
+            </div>
           ) : (
             <ol className="grid gap-3" aria-label="List of battles">
               {battles.map((b, i) => (

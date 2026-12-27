@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { LogoMark } from '#/components/logo.tsx'
 import { ThemeToggle } from '#/components/theme-toggle.tsx'
 
 const navLinkClass =
@@ -9,18 +10,22 @@ const navActiveClass = 'text-sm font-medium text-foreground'
 export function Navigation() {
   return (
     <nav className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-sm">
-      <div className="mx-auto max-w-6xl px-6 py-3.5">
-        <div className="flex items-center justify-between">
+      <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 sm:py-3.5">
+        <div className="flex items-center justify-between gap-3">
           {/* Logo/Home link */}
           <Link
             to="/"
-            className="text-base font-semibold tracking-tight text-foreground transition-colors hover:text-accent-foreground"
+            className="flex min-w-0 items-center gap-2 text-base font-semibold tracking-tight text-foreground transition-colors hover:text-accent-foreground"
           >
-            War History Archive
+            <LogoMark className="h-6 w-6 shrink-0" />
+            <span className="truncate">
+              War History{' '}
+              <span className="hidden min-[420px]:inline">Archive</span>
+            </span>
           </Link>
 
-          <div className="flex items-center gap-5">
-            <div className="flex items-center gap-5">
+          <div className="flex shrink-0 items-center gap-4 sm:gap-5">
+            <div className="flex items-center gap-4 sm:gap-5">
               <Link
                 to="/"
                 activeOptions={{ exact: true }}
@@ -45,7 +50,7 @@ export function Navigation() {
               </Link>
             </div>
             <div
-              className="h-4 w-px bg-border"
+              className="hidden h-4 w-px bg-border sm:block"
               role="presentation"
               aria-hidden="true"
             />
