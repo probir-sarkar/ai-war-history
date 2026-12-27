@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { formatYear } from '#/lib/format.ts'
 import { Label } from '#/components/badge.tsx'
+import { cn } from '#/lib/utils.ts'
 import type { YearCount } from '#/api/schema.ts'
 import type { YearSpan } from '#/lib/quality.ts'
 
@@ -34,6 +36,9 @@ function tickIndices(length: number): Set<number> {
  * are also reachable through every battle row); bars opt out of the tab
  * order to avoid a hundred hidden stops.
  *
+ * Hovering (or focusing) a bar shows an immediate tooltip with its year and
+ * battle count — the native title tooltip was too slow to be useful.
+ *
  * `span` is the war's display span (era span, falling back to raw bounds) —
  * the same guard the battle list applies. Years outside it are misfiled
  * outliers (a stray "1835" in World War II) that would stretch the axis
@@ -48,6 +53,7 @@ export function WarTimeline({
   data: YearCount[]
   span?: YearSpan
 }) {
+  const [hovered, setHovered] = useState<number | null>(null)
   if (data.length === 0) return null
   const inSpan =
     span && span.minYear !== null && span.maxYear !== null
@@ -65,20 +71,36 @@ export function WarTimeline({
       <div
         role="img"
         aria-label={`Battles per year from ${formatYear(first)} to ${formatYear(last)}; bar height shows each year's share of the war's battles.`}
-        className="flex h-20 items-end gap-px overflow-hidden"
+        className="flex h-20 items-end gap-px"
       >
-        {years.map((d) => {
+        {years.map((d, i) => {
           const label = `${formatYear(d.year)} · ${d.count} ${d.count === 1 ? 'battle' : 'battles'}`
           return (
             <Link
               key={d.year}
               to="/$year"
               params={{ year: String(d.year) }}
-              title={label}
               aria-label={label}
               tabIndex={-1}
-              className="group/bar flex h-full min-w-px flex-1 items-end focus-visible:outline-none"
+              onMouseEnter={() => setHovered(i)}
+              onMouseLeave={() => setHovered(null)}
+              className="group/bar relative flex h-full min-w-px flex-1 items-end focus-visible:outline-none"
             >
+              {hovered === i && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'pointer-events-none absolute bottom-full z-10 mb-1.5 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background shadow-sm',
+                    i === 0
+                      ? 'left-0'
+                      : i === years.length - 1
+                        ? 'right-0'
+                        : 'left-1/2 -translate-x-1/2',
+                  )}
+                >
+                  {label}
+                </span>
+              )}
               <span
                 className="block w-full rounded-t-[2px] bg-foreground/20 transition-colors group-hover/bar:bg-accent"
                 style={{ height: `${Math.max(3, (d.count / max) * 100)}%` }}
