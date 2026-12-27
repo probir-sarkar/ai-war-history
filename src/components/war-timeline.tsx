@@ -4,6 +4,29 @@ import { Label } from '#/components/badge.tsx'
 import type { YearCount } from '#/api/schema.ts'
 import type { YearSpan } from '#/lib/quality.ts'
 
+/** At most this many axis labels — enough to read the span, few enough to
+    never collide even on a phone. */
+const MAX_TICKS = 7
+
+/** Compact tick text: plain number for AD years, era marker only for BC. */
+const tickLabel = (year: number) => (year < 0 ? formatYear(year) : String(year))
+
+/**
+ * Evenly spaced indices across `length`, always including both ends, for
+ * the axis ticks under the bars.
+ */
+function tickIndices(length: number): Set<number> {
+  const ticks = new Set<number>()
+  if (length <= MAX_TICKS) {
+    for (let i = 0; i < length; i++) ticks.add(i)
+    return ticks
+  }
+  for (let i = 0; i < MAX_TICKS; i++) {
+    ticks.add(Math.round((i * (length - 1)) / (MAX_TICKS - 1)))
+  }
+  return ticks
+}
+
 /**
  * Battles-per-year strip for one war: a thin bar per recorded year, height
  * proportional to its count, each bar linking to the year page. Pure divs —
@@ -34,6 +57,7 @@ export function WarTimeline({
   const max = Math.max(...years.map((d) => d.count))
   const first = years[0].year
   const last = years[years.length - 1].year
+  const ticks = tickIndices(years.length)
 
   return (
     <section className="border-b border-border py-10">
@@ -63,9 +87,18 @@ export function WarTimeline({
           )
         })}
       </div>
-      <div className="mt-2 flex justify-between text-xs tabular-nums text-muted-foreground">
-        <span>{formatYear(first)}</span>
-        <span>{formatYear(last)}</span>
+      {/* Axis ticks: one flex-1 cell per bar so each label sits under its
+          own bar; only the sampled indices render text. */}
+      <div className="mt-1.5 flex gap-px text-[10px] tabular-nums text-muted-foreground">
+        {years.map((d, i) => (
+          <div
+            key={d.year}
+            aria-hidden="true"
+            className="min-w-0 flex-1 text-center"
+          >
+            {ticks.has(i) ? tickLabel(d.year) : ''}
+          </div>
+        ))}
       </div>
     </section>
   )
