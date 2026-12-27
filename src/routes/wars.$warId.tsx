@@ -192,6 +192,12 @@ function WarDetail() {
   }
 
   const span = eraSpanText(stats, ' — ') ?? 'Unknown dates'
+  // The span every year-bearing element on the page uses: percentile era
+  // span when computable, raw battle bounds otherwise.
+  const displaySpan =
+    stats.eraSpan.minYear !== null && stats.eraSpan.maxYear !== null
+      ? stats.eraSpan
+      : { minYear: stats.minYear, maxYear: stats.maxYear }
 
   return (
     <article className="mx-auto max-w-6xl px-6 py-12">
@@ -230,8 +236,10 @@ function WarDetail() {
           <Stat label="Combatants" value={stats.combatants.length} />
         </section>
 
-        {/* Battles-per-year strip */}
-        <WarTimeline data={timelineQuery.data ?? []} />
+        {/* Battles-per-year strip — clamped to the same span the header
+            and battle list use, so misfiled outlier years (which would
+            stretch the axis across centuries) are excluded */}
+        <WarTimeline data={timelineQuery.data ?? []} span={displaySpan} />
 
         {/* Combatants */}
         {stats.combatants.length > 0 &&

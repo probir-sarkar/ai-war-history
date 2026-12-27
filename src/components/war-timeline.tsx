@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { formatYear } from '#/lib/format.ts'
 import { Label } from '#/components/badge.tsx'
 import type { YearCount } from '#/api/schema.ts'
+import type { YearSpan } from '#/lib/quality.ts'
 
 /**
  * Battles-per-year strip for one war: a thin bar per recorded year, height
@@ -9,12 +10,30 @@ import type { YearCount } from '#/api/schema.ts'
  * no chart dependency. Marked decorative for assistive tech (the year links
  * are also reachable through every battle row); bars opt out of the tab
  * order to avoid a hundred hidden stops.
+ *
+ * `span` is the war's display span (era span, falling back to raw bounds) —
+ * the same guard the battle list applies. Years outside it are misfiled
+ * outliers (a stray "1835" in World War II) that would stretch the axis
+ * across centuries the war didn't exist and squash the real years flat, so
+ * they're excluded here too. If that filter would empty the graph, all
+ * years render instead.
  */
-export function WarTimeline({ data }: { data: YearCount[] }) {
+export function WarTimeline({
+  data,
+  span,
+}: {
+  data: YearCount[]
+  span?: YearSpan
+}) {
   if (data.length === 0) return null
-  const max = Math.max(...data.map((d) => d.count))
-  const first = data[0].year
-  const last = data[data.length - 1].year
+  const inSpan =
+    span && span.minYear !== null && span.maxYear !== null
+      ? data.filter((d) => d.year >= span.minYear! && d.year <= span.maxYear!)
+      : data
+  const years = inSpan.length > 0 ? inSpan : data
+  const max = Math.max(...years.map((d) => d.count))
+  const first = years[0].year
+  const last = years[years.length - 1].year
 
   return (
     <section className="border-b border-border py-10">
@@ -24,7 +43,7 @@ export function WarTimeline({ data }: { data: YearCount[] }) {
         aria-label={`Battles per year from ${formatYear(first)} to ${formatYear(last)}; bar height shows each year's share of the war's battles.`}
         className="flex h-20 items-end gap-px overflow-hidden"
       >
-        {data.map((d) => {
+        {years.map((d) => {
           const label = `${formatYear(d.year)} · ${d.count} ${d.count === 1 ? 'battle' : 'battles'}`
           return (
             <Link
