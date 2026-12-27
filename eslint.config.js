@@ -22,7 +22,6 @@ export default [
       'dist',
       '.kilo',
       '.cloudflare',
-      'worker-configuration.d.ts',
       'src/routeTree.gen.ts',
     ],
   },

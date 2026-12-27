@@ -22,7 +22,7 @@ bun install
 cp .env.example .env   # fill in DATABASE_URL
 ```
 
-For local dev, wrangler provisions a local Hyperdrive-backed database from
+For local dev, the Cloudflare Vite plugin provisions a local Hyperdrive binding from
 `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in `.env`.
 
 ```bash
@@ -49,7 +49,7 @@ bun run build          # production build
 bun run typecheck      # tsc --noEmit
 bun run lint           # eslint
 bun run test           # vitest
-bun run deploy         # build + wrangler deploy
+bun run deploy         # build + cf deploy
 ```
 
 ## Data layer
@@ -66,7 +66,7 @@ bun run deploy
 ```
 
 Secrets: `cf workers secrets update MY_VAR` for each server secret. The
-Hyperdrive binding is configured in `wrangler.jsonc`.
+Hyperdrive binding is configured in `cloudflare.config.ts`.
 
 ## Conventions
 
