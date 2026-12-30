@@ -20,8 +20,9 @@ export default defineConfig({
       enabled: true,
     },
     env: {
-      HYPERDRIVE: bindings.hyperdrive({
-        id: '3f4ca4f3ded5496186cd905f69354969',
+      DB: bindings.d1({
+        id: '5cfe9f80-1163-4856-a7f1-ac9add70fb60',
+        name: 'war-history',
       }),
     },
   },

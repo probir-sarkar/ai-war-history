@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
-import { and, eq, ilike, sql } from 'drizzle-orm'
+import { and, eq, like, sql } from 'drizzle-orm'
 import { getDb } from '#/db/index.ts'
 import {
   battles,
@@ -45,23 +45,19 @@ export const getWar = createServerFn({ method: 'GET' })
     // Stats are aggregations over the war's battles; RQB has none, so the
     // core builder (plus two raw SELECTs) computes them without loading
     // the battles themselves. The percentiles give pages a display span
-    // that a few wildly misfiled rows can't distort.
-    const [aggRows, combatantRows, theatreRows] = await Promise.all([
+    // that a few wildly misfiled rows can't distort. SQLite has no
+    // percentile_cont, so the years ride back and we interpolate in JS
+    // (same linear-interpolation semantics as Postgres).
+    const [aggRows, combatantRows, theatreRows, yearRows] = await Promise.all([
       db
         .select({
           battleCount: sql<number>`count(*)`.mapWith(Number),
           minYear: sql<number | null>`min(${battles.year})`,
           maxYear: sql<number | null>`max(${battles.year})`,
-          eraMinYear: sql<
-            number | null
-          >`percentile_cont(0.05) within group (order by ${battles.year})`,
-          eraMaxYear: sql<
-            number | null
-          >`percentile_cont(0.95) within group (order by ${battles.year})`,
         })
         .from(battles)
         .where(eq(battles.warId, id)),
-      db.execute(
+      db.all(
         sql`select distinct name from (
               select c.name from ${battles} b
                 join ${countries} c on c.id = b.country_id
@@ -83,15 +79,29 @@ export const getWar = createServerFn({ method: 'GET' })
             where trim(name) <> ''
             order by name`,
       ),
-      db.execute(
-        sql`select distinct unnest(${battles.theatres}) as name
-            from ${battles}
-            where ${battles.warId} = ${id}
+      // SQLite has no unnest; JSON1's json_each explodes the theatres array.
+      db.all(
+        sql`select distinct je.value as name
+            from ${battles} b, json_each(b.theatres) je
+            where b.war_id = ${id}
             order by name`,
       ),
+      db.select({ year: battles.year }).from(battles).where(eq(battles.warId, id)),
     ])
 
     const agg = aggRows.at(0)
+
+    /** Postgres percentile_cont semantics: linear interpolation between order stats. */
+    const percentile = (values: number[], p: number): number | null => {
+      const ys = [...values].sort((a, b) => a - b)
+      if (ys.length === 0) return null
+      const idx = p * (ys.length - 1)
+      const lo = Math.floor(idx)
+      const hi = Math.ceil(idx)
+      return ys[lo] + (ys[hi] - ys[lo]) * (idx - lo)
+    }
+
+    const years = yearRows.map((r) => r.year)
 
     return {
       id: war.id,
@@ -102,11 +112,11 @@ export const getWar = createServerFn({ method: 'GET' })
         minYear: agg?.minYear ?? null,
         maxYear: agg?.maxYear ?? null,
         eraSpan: {
-          minYear: agg?.eraMinYear != null ? Math.round(agg.eraMinYear) : null,
-          maxYear: agg?.eraMaxYear != null ? Math.round(agg.eraMaxYear) : null,
+          minYear: percentile(years, 0.05) != null ? Math.round(percentile(years, 0.05)!) : null,
+          maxYear: percentile(years, 0.95) != null ? Math.round(percentile(years, 0.95)!) : null,
         },
-        combatants: combatantRows.rows.map((r) => String(r.name)),
-        theatres: theatreRows.rows.map((r) => String(r.name)),
+        combatants: (combatantRows as { name: string }[]).map((r) => String(r.name)),
+        theatres: (theatreRows as { name: string }[]).map((r) => String(r.name)),
       },
     }
   })
@@ -242,7 +252,7 @@ export const homePage = createServerFn({ method: 'GET' })
           })
           .from(wars)
           .leftJoin(battles, eq(battles.warId, wars.id))
-          .where(warName ? ilike(wars.name, `%${warName}%`) : undefined)
+          .where(warName ? like(wars.name, `%${warName}%`) : undefined)
           .groupBy(wars.id, wars.name)
           // Best-documented wars first; the id tiebreak keeps pages stable.
           .orderBy(sql`battle_count desc`, wars.id)
