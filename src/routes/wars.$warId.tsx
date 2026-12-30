@@ -35,20 +35,49 @@ import { ChevronLeft } from 'lucide-react'
 const PAGE_SIZE = 24
 
 /** Percentile-trimmed span for display, falling back to the raw bounds. */
+function yearBounds(stats: WarOverview['stats']): [number, number] | null {
+  if (stats.minYear !== null && stats.maxYear !== null)
+    return [stats.minYear, stats.maxYear]
+  if (stats.eraSpan.minYear !== null && stats.eraSpan.maxYear !== null)
+    return [stats.eraSpan.minYear, stats.eraSpan.maxYear]
+  return null
+}
+
+/**
+ * Collapses degenerate ranges: a war whose bounds agree (First Crusade,
+ * Kargil War) renders "1097 AD", not the broken-looking "1097 AD–1097 AD".
+ */
+function spanText(bounds: [number, number], separator = '–'): string {
+  const [lo, hi] = bounds
+  return lo === hi
+    ? formatYear(lo)
+    : `${formatYear(lo)}${separator}${formatYear(hi)}`
+}
+
 function eraSpanText(
   stats: WarOverview['stats'],
   separator = '–',
 ): string | null {
-  const { eraSpan } = stats
   const bounds =
-    eraSpan.minYear !== null && eraSpan.maxYear !== null
-      ? [eraSpan.minYear, eraSpan.maxYear]
+    stats.eraSpan.minYear !== null && stats.eraSpan.maxYear !== null
+      ? [stats.eraSpan.minYear, stats.eraSpan.maxYear]
       : stats.minYear !== null && stats.maxYear !== null
         ? [stats.minYear, stats.maxYear]
         : null
-  return bounds
-    ? `${formatYear(bounds[0])}${separator}${formatYear(bounds[1])}`
-    : null
+  return bounds ? spanText(bounds as [number, number], separator) : null
+}
+
+/**
+ * SERP snippet: the full summary can run 400+ chars, and Google truncates
+ * descriptions around ~155-160. Lead with the first sentence when it fits
+ * (summaries open "The X (1096–1099) was ..."), else clip at a word boundary.
+ */
+function serpDescription(summary: string, fallback: string): string {
+  const text = summary || fallback
+  const firstSentence = text.match(/^[^.]+\.\s/)?.[0]?.trim()
+  if (firstSentence && firstSentence.length <= 160) return firstSentence
+  if (text.length <= 160) return text
+  return text.slice(0, 157).replace(/\s+\S*$/, '') + '…'
 }
 
 export const Route = createFileRoute('/wars/$warId')({
@@ -96,24 +125,30 @@ export const Route = createFileRoute('/wars/$warId')({
     if (!loaderData) return { meta: [] }
     const { stats } = loaderData
     const warPath = `/wars/${warSegment(loaderData.id, loaderData.name)}`
-    const span = eraSpanText(stats) ?? 'unknown dates'
+    // Title uses the true battle bounds, not the percentile display span —
+    // a percentile range can collapse to one year and read as an error
+    // ("First Crusade (1097 AD–1097 AD)") in search results.
+    const titleBounds = yearBounds(stats)
+    const titleSpan = titleBounds ? spanText(titleBounds) : 'unknown dates'
     const summary = usableSummary(loaderData.summary)
+    const description = serpDescription(
+      summary ?? '',
+      `History of ${loaderData.name}: ${stats.battleCount} battles from ${titleSpan}, with combatants, theatres, locations, and outcomes.`,
+    )
 
     return {
       meta: [
         {
-          title: `${loaderData.name} (${span}) — War History Archive`,
+          title: `${loaderData.name} (${titleSpan}) — War History Archive`,
         },
         {
           name: 'description',
-          content:
-            summary ??
-            `History of ${loaderData.name}: ${stats.battleCount} battles from ${span}, with combatants, theatres, locations, and outcomes.`,
+          content: description,
         },
         { property: 'og:title', content: loaderData.name },
         {
           property: 'og:description',
-          content: `${stats.battleCount} battles documented, ${span}.`,
+          content: `${stats.battleCount} battles documented, ${titleSpan}.`,
         },
         { property: 'og:type', content: 'article' },
         {
@@ -142,7 +177,7 @@ export const Route = createFileRoute('/wars/$warId')({
           '@type': 'CollectionPage',
           name: loaderData.name,
           url: absoluteUrl(warPath, match.search.page),
-          description: `${stats.battleCount} battles documented, ${span}.`,
+          description: `${stats.battleCount} battles documented, ${titleSpan}.`,
           isPartOf: { '@id': WEBSITE_ID },
         }),
       ],
