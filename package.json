@@ -29,7 +29,7 @@
     "@fontsource-variable/inter": "^6.0.1",
     "@t3-oss/env-core": "^0.13.11",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/query-core": "^5.109.0",
+    "@tanstack/query-core": "5.108.11",
     "@tanstack/react-query": "^5.108.11",
     "@tanstack/react-router": "^1.172.1",
     "@tanstack/react-router-ssr-query": "^1.167.4",
