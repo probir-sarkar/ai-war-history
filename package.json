@@ -14,15 +14,11 @@
     "lint": "eslint",
     "format": "prettier --write . && eslint --fix",
     "check": "prettier --check .",
-    "deploy": "npm run build && cf deploy",
+    "deploy": "bun run build && cf deploy",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
-    "db:push": "drizzle-kit push",
-    "db:pull": "drizzle-kit pull",
-    "db:studio": "drizzle-kit studio",
-    "db:seed": "tsx scripts/seed-db.ts",
-    "db:enrich": "tsx scripts/enrich-db.ts",
-    "cf-typegen": "cf workers types"
+    "cf-typegen": "cf workers types",
+    "db:apply": "cf d1 migrations apply 5cfe9f80-1163-4856-a7f1-ac9add70fb60 --dir migrations-d1 --pattern \"migrations-d1/*/migration.sql\"",
+    "db:status": "cf d1 migrations list 5cfe9f80-1163-4856-a7f1-ac9add70fb60 --dir migrations-d1 --pattern \"migrations-d1/*/migration.sql\""
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
