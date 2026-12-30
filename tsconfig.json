@@ -7,10 +7,7 @@
     "vite.config.js",
     ".cloudflare/types"
   ],
-  "exclude": [
-    "scripts/seed-db.ts",
-    "scripts/enrich-db.ts"
-  ],
+  "exclude": ["scripts/seed-db.ts", "scripts/enrich-db.ts"],
 
   "compilerOptions": {
     "target": "ES2022",

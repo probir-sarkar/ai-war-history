@@ -7,9 +7,10 @@ import { eq } from 'drizzle-orm'
 import { formatYear } from '#/lib/format.ts'
 import { scaleLabel, usableSummary } from '#/lib/quality.ts'
 import { warSegment } from '#/lib/slug.ts'
+import { cachedResponse } from '#/lib/cached-response.ts'
 import { SITE_URL } from '#/lib/site.ts'
 
-async function handle() {
+async function buildLlmsFullTxt(): Promise<Response> {
   const db = getDb()
 
   const [warRows, battleRows] = await Promise.all([
@@ -69,9 +70,12 @@ ${battleLines.join('\n')}
   return new Response(body, {
     headers: {
       'content-type': 'text/plain; charset=utf-8',
-      'cache-control': 'public, max-age=86400',
     },
   })
+}
+
+async function handle(ctx: { request: Request }) {
+  return cachedResponse(ctx.request, buildLlmsFullTxt)
 }
 
 export const Route = createFileRoute('/llms-full.txt')({

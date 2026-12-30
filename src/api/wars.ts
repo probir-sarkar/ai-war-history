@@ -86,7 +86,10 @@ export const getWar = createServerFn({ method: 'GET' })
             where b.war_id = ${id}
             order by name`,
       ),
-      db.select({ year: battles.year }).from(battles).where(eq(battles.warId, id)),
+      db
+        .select({ year: battles.year })
+        .from(battles)
+        .where(eq(battles.warId, id)),
     ])
 
     const agg = aggRows.at(0)
@@ -112,11 +115,21 @@ export const getWar = createServerFn({ method: 'GET' })
         minYear: agg?.minYear ?? null,
         maxYear: agg?.maxYear ?? null,
         eraSpan: {
-          minYear: percentile(years, 0.05) != null ? Math.round(percentile(years, 0.05)!) : null,
-          maxYear: percentile(years, 0.95) != null ? Math.round(percentile(years, 0.95)!) : null,
+          minYear:
+            percentile(years, 0.05) != null
+              ? Math.round(percentile(years, 0.05)!)
+              : null,
+          maxYear:
+            percentile(years, 0.95) != null
+              ? Math.round(percentile(years, 0.95)!)
+              : null,
         },
-        combatants: (combatantRows as { name: string }[]).map((r) => String(r.name)),
-        theatres: (theatreRows as { name: string }[]).map((r) => String(r.name)),
+        combatants: (combatantRows as { name: string }[]).map((r) =>
+          String(r.name),
+        ),
+        theatres: (theatreRows as { name: string }[]).map((r) =>
+          String(r.name),
+        ),
       },
     }
   })

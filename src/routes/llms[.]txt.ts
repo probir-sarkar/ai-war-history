@@ -3,9 +3,10 @@ import '#/polyfill'
 import { createFileRoute } from '@tanstack/react-router'
 import { getDb } from '#/db/index.ts'
 import { battles, wars } from '#/db/schema.ts'
+import { cachedResponse } from '#/lib/cached-response.ts'
 import { SITE_URL } from '#/lib/site.ts'
 
-async function handle() {
+async function buildLlmsTxt(): Promise<Response> {
   const db = getDb()
   const [warCount, battleCount] = await Promise.all([
     db.$count(wars),
@@ -30,17 +31,17 @@ All pages are server-rendered HTML with schema.org JSON-LD structured data (WebS
 - Battle page: ${SITE_URL}/battles/{id} — name, year, coordinates, country, theatres, massacre flag, scale, participants, victor, defeated side, parent war
 - Year page: ${SITE_URL}/{year} — every battle fought that year
 
-## API
-
-- [OpenAPI reference](${SITE_URL}/api): machine-readable listing of the JSON endpoints backing the site (list, filter, and detail operations for wars and battles)
 `
 
   return new Response(body, {
     headers: {
       'content-type': 'text/plain; charset=utf-8',
-      'cache-control': 'public, max-age=86400',
     },
   })
+}
+
+async function handle(ctx: { request: Request }) {
+  return cachedResponse(ctx.request, buildLlmsTxt)
 }
 
 export const Route = createFileRoute('/llms.txt')({

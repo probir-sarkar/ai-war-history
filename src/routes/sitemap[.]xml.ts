@@ -3,10 +3,11 @@ import '#/polyfill'
 import { createFileRoute } from '@tanstack/react-router'
 import { getDb } from '#/db/index.ts'
 import { battles, wars } from '#/db/schema.ts'
+import { cachedResponse } from '#/lib/cached-response.ts'
 import { warSegment } from '#/lib/slug.ts'
 import { SITE_URL } from '#/lib/site.ts'
 
-async function handle() {
+async function buildSitemap(): Promise<Response> {
   const origin = SITE_URL
   const db = getDb()
 
@@ -37,9 +38,12 @@ async function handle() {
   return new Response(xml, {
     headers: {
       'content-type': 'application/xml; charset=utf-8',
-      'cache-control': 'public, max-age=86400',
     },
   })
+}
+
+async function handle(ctx: { request: Request }) {
+  return cachedResponse(ctx.request, buildSitemap)
 }
 
 export const Route = createFileRoute('/sitemap.xml')({

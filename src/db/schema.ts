@@ -24,7 +24,9 @@ export const battles = sqliteTable(
     massacre: t.integer('massacre', { mode: 'boolean' }),
     theatres: t.text('theatres', { mode: 'json' }).$type<Theatre[]>(),
     summary: t.text('summary'),
-    casualties: t.text('casualties', { mode: 'json' }).$type<BattleCasualties>(),
+    casualties: t
+      .text('casualties', { mode: 'json' })
+      .$type<BattleCasualties>(),
     countryId: t.integer('country_id').references(() => countries.id),
     winnerId: t.integer('winner_id').references(() => countries.id),
     loserId: t.integer('loser_id').references(() => countries.id),

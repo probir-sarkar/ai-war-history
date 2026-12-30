@@ -17,7 +17,12 @@ const OUT_DIR = 'scripts/out/d1-data'
 const ROWS_PER_BATCH = 200
 const BYTES_PER_FILE = 2_000_000
 
-function pgPassCredentials(): { host: string; port: number; user: string; password: string } {
+function pgPassCredentials(): {
+  host: string
+  port: number
+  user: string
+  password: string
+} {
   const line = fs
     .readFileSync(path.join(process.env.HOME ?? '', '.pgpass'), 'utf8')
     .split('\n')
@@ -41,7 +46,13 @@ const lit = (v: unknown): string => {
 }
 
 const { host, port, user, password } = pgPassCredentials()
-const client = new Client({ host, port, user, password, database: 'wh_restore' })
+const client = new Client({
+  host,
+  port,
+  user,
+  password,
+  database: 'wh_restore',
+})
 await client.connect()
 
 fs.rmSync(OUT_DIR, { recursive: true, force: true })
@@ -54,7 +65,8 @@ const counts: Record<string, number> = {}
 
 function flush(force = false) {
   if (buf.length === 0) return
-  if (!force && bytes < BYTES_PER_FILE && buf.length < ROWS_PER_BATCH * 8) return
+  if (!force && bytes < BYTES_PER_FILE && buf.length < ROWS_PER_BATCH * 8)
+    return
   fileNo += 1
   const name = `${OUT_DIR}/${String(fileNo).padStart(3, '0')}.sql`
   fs.writeFileSync(name, `BEGIN;\n${buf.join('\n')}\nCOMMIT;\n`)
@@ -62,8 +74,16 @@ function flush(force = false) {
   buf = []
 }
 
-async function exportTable(table: string, cols: string[], transform: (row: any) => unknown[], orderBy = 'id', batchSize = ROWS_PER_BATCH) {
-  const { rows } = await client.query(`SELECT ${cols.join(', ')} FROM ${table} ORDER BY ${orderBy}`)
+async function exportTable(
+  table: string,
+  cols: string[],
+  transform: (row: any) => unknown[],
+  orderBy = 'id',
+  batchSize = ROWS_PER_BATCH,
+) {
+  const { rows } = await client.query(
+    `SELECT ${cols.join(', ')} FROM ${table} ORDER BY ${orderBy}`,
+  )
   counts[table] = rows.length
   for (let i = 0; i < rows.length; i += batchSize) {
     const chunk = rows.slice(i, i + batchSize)
@@ -80,16 +100,44 @@ async function exportTable(table: string, cols: string[], transform: (row: any) 
 
 await exportTable('countries', ['id', 'name'], (r) => [r.id, r.name])
 await exportTable('participants', ['id', 'name'], (r) => [r.id, r.name])
-await exportTable('wars', ['id', 'name', 'summary'], (r) => [r.id, r.name, r.summary])
+await exportTable('wars', ['id', 'name', 'summary'], (r) => [
+  r.id,
+  r.name,
+  r.summary,
+])
 await exportTable(
   'battles',
   [
-    'id', 'name', 'year', 'latitude', 'longitude', 'scale', 'massacre',
-    'theatres', 'summary', 'casualties', 'country_id', 'winner_id', 'loser_id', 'war_id',
+    'id',
+    'name',
+    'year',
+    'latitude',
+    'longitude',
+    'scale',
+    'massacre',
+    'theatres',
+    'summary',
+    'casualties',
+    'country_id',
+    'winner_id',
+    'loser_id',
+    'war_id',
   ],
   (r) => [
-    r.id, r.name, r.year, r.latitude, r.longitude, r.scale, r.massacre,
-    r.theatres, r.summary, r.casualties, r.country_id, r.winner_id, r.loser_id, r.war_id,
+    r.id,
+    r.name,
+    r.year,
+    r.latitude,
+    r.longitude,
+    r.scale,
+    r.massacre,
+    r.theatres,
+    r.summary,
+    r.casualties,
+    r.country_id,
+    r.winner_id,
+    r.loser_id,
+    r.war_id,
   ],
   'id',
   // Long summaries push statements near D1's 100KB SQL limit, so battles use
@@ -108,5 +156,7 @@ console.log('exported:', JSON.stringify(counts))
 console.log('files:', fs.readdirSync(OUT_DIR).join(', '))
 console.log(
   'total bytes:',
-  fs.readdirSync(OUT_DIR).reduce((n, f) => n + fs.statSync(path.join(OUT_DIR, f)).size, 0),
+  fs
+    .readdirSync(OUT_DIR)
+    .reduce((n, f) => n + fs.statSync(path.join(OUT_DIR, f)).size, 0),
 )

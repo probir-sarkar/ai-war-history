@@ -34,14 +34,11 @@ function applyResolved(resolved: 'light' | 'dark') {
  * switch is instant — same as older browsers).
  */
 function applyResolvedAnimated(resolved: 'light' | 'dark') {
-  const doc = document as Document & {
-    startViewTransition?: (update: () => void) => unknown
-  }
   const reduceMotion = window.matchMedia(
     '(prefers-reduced-motion: reduce)',
   ).matches
-  if (doc.startViewTransition && !reduceMotion) {
-    doc.startViewTransition(() => applyResolved(resolved))
+  if (!reduceMotion && typeof document.startViewTransition === 'function') {
+    document.startViewTransition(() => applyResolved(resolved))
   } else {
     applyResolved(resolved)
   }

@@ -23,6 +23,11 @@ export default [
       '.kilo',
       '.cloudflare',
       'src/routeTree.gen.ts',
+      // Legacy node-postgres tooling kept out of tsc as well — not part of
+      // the build, rewritten for D1 eventually.
+      'scripts/seed-db.ts',
+      'scripts/enrich-db.ts',
+      'scripts/out/**',
     ],
   },
 ]
